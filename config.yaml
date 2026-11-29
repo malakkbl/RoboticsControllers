@@ -29,6 +29,36 @@ paths:
   figure8:   {type: figure8, a: 0.8}
   waypoints: {type: waypoints, points: [[0,0],[1,0],[1.5,0.8],[0.5,1.2],[0,0.6]]}
 
+# Path smoothing: sharp corners of waypoint paths are replaced by arcs of this radius before the controller sees them.
+# The robot cannot turn on the spot while driving: at cruise speed its tightest turn is about v_ref / w_max = 0.18 m.
+smoothing:
+  corner_radius: 0.2         # m. 0 = off. Smooth curves (circle, figure-8) are left untouched.
+
+# Online (lap-by-lap) tuning of the heading gains, run on the robot by ros/tune_node.py
+# (tools/tune_sim.py runs the same thing in the simulator).
+tuning:
+  tune: [kp, kd]             # which heading gains to tune (any of kp, ki, kd). ki only matters if the robot drifts.
+  bounds:                    # hard limits: the tuner never leaves these ranges
+    kp: [0.5, 6.0]
+    ki: [0.0, 0.5]
+    kd: [0.0, 0.5]
+  paths:                     # shapes driven in EVERY evaluation, in this order (all closed loops: the robot ends where it started)
+    circle:  {type: circle, radius: 0.4}
+    square:  {type: square, side: 0.8}
+    figure8: {type: figure8, a: 0.5}
+  weights:                   # cost of one shape = cte_cm * (RMS distance to the path in cm) + effort * (steering jitter)
+    cte_cm: 1.0              #   a bigger `effort` = prefer calm steering over tight tracking
+    effort: 0.5
+  skip_s: 3.0                # s ignored at the start of each shape (the robot may need to turn towards it first)
+  abort_cte: 0.4             # m. Further than this from the path = failed evaluation (the robot stops at once)
+  settle_s: 2.0              # s the robot stands still between two shapes
+  fail_cost: 200.0           # cost given to a failed evaluation
+  max_failures: 3            # consecutive failed evaluations before the whole tuning stops
+  step: 0.5                  # first change tried on a gain = +-50 %, halved each time a full pass finds nothing better
+  min_step: 0.125            # stop when the step gets smaller than this
+  min_improve: 0.03          # a change must lower the cost by at least 3 % to be kept (real measurements are noisy)
+  max_evals: 20              # evaluations in the search (+2 more at the end to confirm the result)
+
 # Initial robot pose [x, y, theta] for the runs (deliberately not on the path start).
 start_pose: [-0.15, -0.20, 0.5]
 

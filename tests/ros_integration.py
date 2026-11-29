@@ -5,15 +5,21 @@ Scenarios
   A  normal run on paths/line_1m.csv: the node must reach the goal, exit by itself, respect the speed limits
   B  the pose stops arriving: the node must command zero speed (watchdog)
   C  dry_run: the node must publish only zero speed, so the robot does not move
+  D  tuning (ros/tune_node.py) on a tiny shape: finishes by itself, saves a result, respects limits and bounds
+  E  tuning where the very first evaluation fails (abort distance impossible to meet): stops at once, start gains kept
+  F  tuning with plan_only: prints the plan, exits, publishes nothing
+  G  tuning when the pose stops arriving: robot stopped, tuning ends by itself, partial result saved
 """
 import math
 import pathlib
+import tempfile
 import signal
 import subprocess
 import sys
 import time
 
 import rclpy
+import yaml
 from geometry_msgs.msg import PoseStamped, Twist
 from rclpy.node import Node
 
@@ -60,11 +66,11 @@ def tail(path, n=12):
     return "\n".join(pathlib.Path(path).read_text().splitlines()[-n:])
 
 
-def scenario(rec, name, fake_params, node_params, seconds, until_node_exit=False):
+def scenario(rec, name, fake_params, node_params, seconds, until_node_exit=False, script="pid_node.py"):
     rec.cmds.clear(); rec.poses.clear()
     fake = start("fake_robot.py", *fake_params, log=f"/tmp/{name}_fake.log")
     time.sleep(1.5)                                                         # let the fake robot start publishing
-    node = start("pid_node.py", *node_params, log=f"/tmp/{name}_node.log")
+    node = start(script, *node_params, log=f"/tmp/{name}_node.log")
     t_start = time.monotonic()
     spin_for(rec, seconds, until=(lambda: node.poll() is not None) if until_node_exit else None)
     exited_by_itself = node.poll() is not None
@@ -114,6 +120,63 @@ def main():
     check(len(rec.cmds) > 20 and all(v == 0.0 and w == 0.0 for _, v, w in rec.cmds),
           f"all {len(rec.cmds)} commands are zero", failures, r["node_log"])
     check(moved < 0.03, f"robot did not move ({100 * moved:.1f} cm of pose noise at most)", failures)
+
+    # ---- tuning ------------------------------------------------------------------------------------------
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    tcfg = yaml.safe_load(open(ROOT / "config.yaml"))                         # a tiny tuning set so the test is short
+    tcfg["tuning"].update({"tune": ["kp"], "paths": {"short": {"type": "line", "length": 0.5}},
+                           "skip_s": 0.5, "settle_s": 0.5, "max_evals": 3})
+    tfile = tmp / "tune_config.yaml"
+    tfile.write_text(yaml.safe_dump(tcfg))
+    start_kp = tcfg["controllers"]["pid"]["heading"]["kp"]
+    lo, hi = tcfg["tuning"]["bounds"]["kp"]
+
+    print("D: tuning on a tiny shape")
+    res = tmp / "D.yaml"
+    r = scenario(rec, "D", ["start_pose:=[0.0, 0.0, 0.0]"], [f"config_file:={tfile}", f"result_file:={res}"], 150,
+                 until_node_exit=True, script="tune_node.py")
+    nz = [(v, w) for _, v, w in rec.cmds]
+    check(r["exited"] and r["code"] == 0, "tuning node finished by itself and exited cleanly", failures, r["node_log"])
+    out = yaml.safe_load(res.read_text()) if res.exists() else {}
+    check(out.get("complete") is True and lo <= out.get("gains", {}).get("kp", -1) <= hi,
+          f"result saved, complete, kp within bounds (kp {out.get('gains', {}).get('kp')}, start {start_kp})", failures, r["node_log"])
+    check(len(out.get("history", [])) >= 3 and "heading:" in out.get("config_snippet", ""),
+          f"history ({len(out.get('history', []))} evaluations) and config snippet saved", failures)
+    check(bool(nz) and max(abs(v) for v, _ in nz) <= V_MAX + 1e-9 and max(abs(w) for _, w in nz) <= W_MAX + 1e-9,
+          "commands within limits during tuning", failures)
+    check(rec.poses and math.hypot(rec.poses[-1][1] - rec.poses[0][1], rec.poses[-1][2] - rec.poses[0][2]) > 0.5,
+          "the robot really drove the shapes", failures)
+    check(nz[-1] == (0.0, 0.0), "last command is zero speed", failures)
+
+    print("E: the starting gains fail on the first evaluation")
+    ecfg = yaml.safe_load(tfile.read_text()); ecfg["tuning"]["abort_cte"] = 0.001; ecfg["tuning"]["settle_s"] = 0.3
+    (tmp / "E_cfg.yaml").write_text(yaml.safe_dump(ecfg))
+    res = tmp / "E.yaml"
+    r = scenario(rec, "E", ["start_pose:=[0.0, 0.0, 0.0]"], [f"config_file:={tmp / 'E_cfg.yaml'}", f"result_file:={res}"], 60,
+                 until_node_exit=True, script="tune_node.py")
+    out = yaml.safe_load(res.read_text()) if res.exists() else {}
+    check(r["exited"] and r["code"] == 0, "node stopped by itself after the failures", failures, r["node_log"])
+    check(out.get("complete") is False and out.get("gains", {}).get("kp") == start_kp and "starting gains already failed" in out.get("reason", ""),
+          f"partial result keeps the starting gains ({out.get('reason')})", failures, r["node_log"])
+    check(all(v == 0.0 and w == 0.0 for _, v, w in rec.cmds), "the robot was never commanded to move", failures)
+
+    print("F: plan_only")
+    r = scenario(rec, "F", ["start_pose:=[0.0, 0.0, 0.0]"], ["plan_only:=true"], 15, until_node_exit=True, script="tune_node.py")
+    log_text = pathlib.Path(r["node_log"]).read_text()
+    check(r["exited"] and r["code"] == 0 and "PLAN:" in log_text, "plan printed and node exited", failures, r["node_log"])
+    check(len(rec.cmds) == 0 or all(v == 0.0 and w == 0.0 for _, v, w in rec.cmds), "nothing was commanded", failures)
+
+    print("G: pose lost during tuning")
+    res = tmp / "G.yaml"
+    r = scenario(rec, "G", ["start_pose:=[0.0, 0.0, 0.0]", "drop_pose_after:=12.0"], [f"config_file:={tfile}", f"result_file:={res}"], 40,
+                 until_node_exit=True, script="tune_node.py")
+    t_last_pose = rec.poses[-1][0]
+    after = [(v, w) for t, v, w in rec.cmds if t > t_last_pose + 0.6]
+    check(r["exited"] and r["code"] == 0, "node ended by itself after the pose was lost", failures, r["node_log"])
+    check(len(after) > 20 and all(v == 0.0 and w == 0.0 for v, w in after), f"zero speed after the pose was lost ({len(after)} commands checked)", failures, r["node_log"])
+    out = yaml.safe_load(res.read_text()) if res.exists() else {}
+    check(out.get("complete") is False and "pose lost" in out.get("reason", "") and out.get("baseline_cost") is not None,
+          f"partial result saved with the cost measured so far ({out.get('reason')})", failures, r["node_log"])
 
     rec.destroy_node(); rclpy.shutdown()
     print("\nALL ROS CHECKS PASSED" if not failures else f"\n{len(failures)} CHECK(S) FAILED")

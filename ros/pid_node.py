@@ -16,6 +16,8 @@ Parameters (all optional; set with `-p name:=value`):
     path_frame    absolute         absolute: path coordinates are in the pose frame, used as they are
                                    robot_start: the path is shifted so its first point is where the robot is now
                                    (translation only, the path is not rotated)
+    corner_radius -1               rounding radius for sharp path corners, in m. -1 = use smoothing.corner_radius from
+                                   config.yaml, 0 = off (follow the corners as given)
     v_ref         0.0              cruise speed override in m/s (0 = use config.yaml). Use a low value for first tests
     dry_run       false            compute and log commands but publish ZERO speed (safe check of the whole chain)
     pose_timeout  0.3              s without a new pose before the robot is stopped
@@ -38,7 +40,7 @@ from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 from common.config import load_config
-from common.paths import Path, make_path, path_from_file
+from common.paths import make_path, path_from_file, translate_path
 from common.pose_utils import POSE_MSG_TYPES, extract_pose
 from controllers.pid import PIDPathTracker
 
@@ -53,6 +55,7 @@ class PIDNode(Node):
         self.path_frame = p("path_frame", "absolute")
         self.pose_timeout, self.dry_run = p("pose_timeout", 0.3), p("dry_run", False)
         v_ref, config_file = p("v_ref", 0.0), p("config_file", "")
+        corner_radius = p("corner_radius", -1.0)
 
         if self.pose_type not in POSE_MSG_TYPES:
             raise ValueError(f"pose_type must be one of {list(POSE_MSG_TYPES)}, got {self.pose_type!r}")
@@ -67,8 +70,9 @@ class PIDNode(Node):
         self.ctrl = PIDPathTracker(self.cfg)
 
         # build the path now so a bad file fails at startup, not in the middle of a run
-        self.base_path = (path_from_file(self.path_file) if self.path_file
-                          else make_path(self.cfg["paths"][path_name]))
+        radius = float(self.cfg.get("smoothing", {}).get("corner_radius", 0.0)) if corner_radius < 0 else corner_radius
+        self.base_path = (path_from_file(self.path_file, corner_radius=radius) if self.path_file
+                          else make_path(self.cfg["paths"][path_name], corner_radius=radius))
 
         module, cls = POSE_MSG_TYPES[self.pose_type]
         msg_type = getattr(importlib.import_module(module), cls)
@@ -122,7 +126,7 @@ class PIDNode(Node):
     def _start(self, pose):
         path = self.base_path
         if self.path_frame == "robot_start":
-            path = Path(path.xy + (pose[:2] - path.xy[0]))
+            path = translate_path(path, pose[:2])
         else:
             d0 = float(np.hypot(*(path.xy[0] - pose[:2])))
             if d0 > 0.5:
