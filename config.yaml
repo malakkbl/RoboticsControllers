@@ -68,7 +68,7 @@ controllers:
   pid:
     v_ref: 0.18              # m/s desired cruise speed
     lookahead: 0.30          # m, distance ahead on the path to aim at
-    heading: {kp: 2.5, ki: 0.0, kd: 0.15}
+    heading: {kp: 0.938, ki: 0.0, kd: 0.0375}   # tuned on the real robot (ros/tune_node.py, 2026-11-29); before: kp 2.5, kd 0.15
     cross_track: {kp: 0.0, ki: 0.0, kd: 0.0}   # optional extra loop on lateral error (0 = off)
     min_speed_factor: 0.15   # v never drops below this fraction of v_ref while tracking
     slowdown_dist: 0.35      # m, start slowing down this far from the end of the path

@@ -1,0 +1,135 @@
+gains:
+  kp: 0.9375
+  ki: 0.0
+  kd: 0.0375
+start_gains:
+  kp: 2.5
+  ki: 0.0
+  kd: 0.15
+complete: true
+reason: confirmed
+baseline_cost: 4.945
+tuned_cost: 2.168
+evaluations: 22
+config_snippet: 'heading: {kp: 0.938, ki: 0, kd: 0.0375}'
+finished_at: '2026-11-29 17:14:04'
+history:
+- gains:
+    kp: 2.5
+    ki: 0.0
+    kd: 0.15
+  cost: 4.905
+- gains:
+    kp: 3.75
+    ki: 0.0
+    kd: 0.15
+  cost: 5.791
+- gains:
+    kp: 1.25
+    ki: 0.0
+    kd: 0.15
+  cost: 2.986
+- gains:
+    kp: 1.25
+    ki: 0.0
+    kd: 0.225
+  cost: 3.278
+- gains:
+    kp: 1.25
+    ki: 0.0
+    kd: 0.075
+  cost: 2.829
+- gains:
+    kp: 1.875
+    ki: 0.0
+    kd: 0.075
+  cost: 4.074
+- gains:
+    kp: 0.625
+    ki: 0.0
+    kd: 0.075
+  cost: 3.845
+- gains:
+    kp: 1.25
+    ki: 0.0
+    kd: 0.1125
+  cost: 2.937
+- gains:
+    kp: 1.25
+    ki: 0.0
+    kd: 0.0375
+  cost: 2.708
+- gains:
+    kp: 1.875
+    ki: 0.0
+    kd: 0.0375
+  cost: 3.992
+- gains:
+    kp: 0.625
+    ki: 0.0
+    kd: 0.0375
+  cost: 3.766
+- gains:
+    kp: 1.25
+    ki: 0.0
+    kd: 0.0625
+  cost: 2.817
+- gains:
+    kp: 1.25
+    ki: 0.0
+    kd: 0.0125
+  cost: 2.633
+- gains:
+    kp: 1.5625
+    ki: 0.0
+    kd: 0.0375
+  cost: 3.446
+- gains:
+    kp: 0.9375
+    ki: 0.0
+    kd: 0.0375
+  cost: 2.172
+- gains:
+    kp: 0.9375
+    ki: 0.0
+    kd: 0.05
+  cost: 2.294
+- gains:
+    kp: 0.9375
+    ki: 0.0
+    kd: 0.025
+  cost: 2.208
+- gains:
+    kp: 1.1719
+    ki: 0.0
+    kd: 0.0375
+  cost: 2.537
+- gains:
+    kp: 0.7031
+    ki: 0.0
+    kd: 0.0375
+  cost: 3.042
+- gains:
+    kp: 0.9375
+    ki: 0.0
+    kd: 0.05
+  cost: 2.3
+- gains:
+    kp: 2.5
+    ki: 0.0
+    kd: 0.15
+  cost: 4.985
+- gains:
+    kp: 0.9375
+    ki: 0.0
+    kd: 0.0375
+  cost: 2.163
+mode: robot
+shapes:
+- circle
+- square
+- figure8
+v_ref: 0.15
+weights:
+  cte_cm: 1.0
+  effort: 0.5

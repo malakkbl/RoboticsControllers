@@ -1,0 +1,48 @@
+[INFO] [1795965108.538890505] [pid_path_tracker]: pid node ready: pose=/odometry/filtered (Odometry) cmd=/cmd_vel rate=30 Hz v_ref=0.15 path=preset figure8 frame=absolute
+[WARN] [1795965108.542893687] [pid_path_tracker]: waiting for the first pose on the pose topic...
+[INFO] [1795965108.592267534] [pid_path_tracker]: run started: pose=(-0.02, 0.03, 2.41 rad), path 4.88 m, from (0.00, 0.00) to (-0.00, -0.00)
+[INFO] [1795965108.595758293] [pid_path_tracker]: t= -0.0  pose=(-0.02, 0.03, +2.41)  heading_err=-1.75  cmd v=0.004 w=-1.000
+[INFO] [1795965109.614497662] [pid_path_tracker]: t=  1.0  pose=(-0.02, 0.03, +1.70)  heading_err=-1.06  cmd v=0.015 w=-1.000
+[INFO] [1795965110.645315522] [pid_path_tracker]: t=  2.0  pose=(-0.01, 0.05, +0.71)  heading_err=-0.08  cmd v=0.030 w=-0.093
+[INFO] [1795965111.677502967] [pid_path_tracker]: t=  3.1  pose=(0.01, 0.06, +0.58)  heading_err=+0.05  cmd v=0.030 w=+0.119
+[INFO] [1795965112.677779267] [pid_path_tracker]: t=  4.1  pose=(0.04, 0.08, +0.65)  heading_err=-0.01  cmd v=0.038 w=-0.033
+[INFO] [1795965113.678994452] [pid_path_tracker]: t=  5.1  pose=(0.07, 0.11, +0.64)  heading_err=+0.00  cmd v=0.055 w=+0.014
+[INFO] [1795965114.679892897] [pid_path_tracker]: t=  6.1  pose=(0.12, 0.14, +0.63)  heading_err=+0.01  cmd v=0.079 w=+0.030
+[INFO] [1795965115.712549691] [pid_path_tracker]: t=  7.1  pose=(0.19, 0.19, +0.64)  heading_err=-0.03  cmd v=0.117 w=-0.083
+[INFO] [1795965116.744825395] [pid_path_tracker]: t=  8.1  pose=(0.30, 0.27, +0.54)  heading_err=-0.07  cmd v=0.150 w=-0.183
+[INFO] [1795965117.776854581] [pid_path_tracker]: t=  9.2  pose=(0.44, 0.33, +0.25)  heading_err=-0.22  cmd v=0.146 w=-0.607
+[INFO] [1795965118.778082062] [pid_path_tracker]: t= 10.2  pose=(0.58, 0.33, -0.36)  heading_err=-0.29  cmd v=0.144 w=-0.765
+[INFO] [1795965119.810715690] [pid_path_tracker]: t= 11.2  pose=(0.70, 0.23, -1.07)  heading_err=-0.14  cmd v=0.148 w=-0.338
+[INFO] [1795965120.811827875] [pid_path_tracker]: t= 12.2  pose=(0.75, 0.09, -1.39)  heading_err=-0.08  cmd v=0.149 w=-0.192
+[INFO] [1795965121.843701173] [pid_path_tracker]: t= 13.2  pose=(0.76, -0.07, -1.64)  heading_err=-0.15  cmd v=0.148 w=-0.405
+[INFO] [1795965122.877661683] [pid_path_tracker]: t= 14.3  pose=(0.72, -0.21, -2.07)  heading_err=-0.27  cmd v=0.145 w=-0.722
+[INFO] [1795965123.910393958] [pid_path_tracker]: t= 15.3  pose=(0.61, -0.31, -2.78)  heading_err=-0.34  cmd v=0.142 w=-0.857
+[INFO] [1795965124.910773036] [pid_path_tracker]: t= 16.3  pose=(0.46, -0.31, +2.80)  heading_err=-0.07  cmd v=0.150 w=-0.142
+[INFO] [1795965125.944096290] [pid_path_tracker]: t= 17.3  pose=(0.32, -0.25, +2.61)  heading_err=-0.07  cmd v=0.150 w=-0.159
+[INFO] [1795965126.944523460] [pid_path_tracker]: t= 18.3  pose=(0.20, -0.16, +2.47)  heading_err=-0.02  cmd v=0.111 w=-0.051
+[INFO] [1795965127.977571326] [pid_path_tracker]: t= 19.4  pose=(0.12, -0.09, +2.42)  heading_err=-0.01  cmd v=0.065 w=-0.023
+[INFO] [1795965128.979654895] [pid_path_tracker]: t= 20.4  pose=(0.07, -0.05, +2.40)  heading_err=+0.01  cmd v=0.040 w=+0.021
+[INFO] [1795965130.011788896] [pid_path_tracker]: t= 21.4  pose=(0.05, -0.03, +2.40)  heading_err=+0.00  cmd v=0.030 w=+0.009
+[INFO] [1795965131.013537948] [pid_path_tracker]: t= 22.4  pose=(0.02, -0.01, +2.41)  heading_err=-0.01  cmd v=0.030 w=-0.018
+[INFO] [1795965132.043598830] [pid_path_tracker]: t= 23.4  pose=(-0.00, 0.01, +2.41)  heading_err=-0.01  cmd v=0.030 w=-0.013
+[INFO] [1795965133.044560164] [pid_path_tracker]: t= 24.4  pose=(-0.02, 0.03, +2.40)  heading_err=+0.01  cmd v=0.030 w=+0.037
+[INFO] [1795965134.080205535] [pid_path_tracker]: t= 25.5  pose=(-0.05, 0.05, +2.41)  heading_err=-0.00  cmd v=0.031 w=-0.009
+[INFO] [1795965135.112289480] [pid_path_tracker]: t= 26.5  pose=(-0.07, 0.08, +2.41)  heading_err=+0.01  cmd v=0.045 w=+0.040
+[INFO] [1795965136.113041353] [pid_path_tracker]: t= 27.5  pose=(-0.11, 0.11, +2.42)  heading_err=+0.02  cmd v=0.066 w=+0.037
+[INFO] [1795965137.144537727] [pid_path_tracker]: t= 28.5  pose=(-0.17, 0.16, +2.46)  heading_err=+0.01  cmd v=0.099 w=+0.020
+[INFO] [1795965138.176971652] [pid_path_tracker]: t= 29.6  pose=(-0.25, 0.23, +2.50)  heading_err=+0.06  cmd v=0.146 w=+0.151
+[INFO] [1795965139.210610978] [pid_path_tracker]: t= 30.6  pose=(-0.38, 0.31, +2.71)  heading_err=+0.16  cmd v=0.148 w=+0.392
+[INFO] [1795965140.212362771] [pid_path_tracker]: t= 31.6  pose=(-0.53, 0.34, -3.09)  heading_err=+0.28  cmd v=0.144 w=+0.663
+[INFO] [1795965141.212884126] [pid_path_tracker]: t= 32.6  pose=(-0.66, 0.28, -2.34)  heading_err=+0.24  cmd v=0.146 w=+0.581
+[INFO] [1795965142.214604900] [pid_path_tracker]: t= 33.6  pose=(-0.73, 0.15, -1.86)  heading_err=+0.08  cmd v=0.149 w=+0.205
+[INFO] [1795965143.244734597] [pid_path_tracker]: t= 34.6  pose=(-0.76, 0.00, -1.62)  heading_err=+0.13  cmd v=0.149 w=+0.330
+[INFO] [1795965144.244774751] [pid_path_tracker]: t= 35.6  pose=(-0.74, -0.15, -1.29)  heading_err=+0.20  cmd v=0.147 w=+0.551
+[INFO] [1795965145.277588267] [pid_path_tracker]: t= 36.7  pose=(-0.67, -0.27, -0.77)  heading_err=+0.31  cmd v=0.143 w=+0.823
+[INFO] [1795965146.310768484] [pid_path_tracker]: t= 37.7  pose=(-0.53, -0.32, +0.11)  heading_err=+0.19  cmd v=0.147 w=+0.420
+[INFO] [1795965147.312273852] [pid_path_tracker]: t= 38.7  pose=(-0.38, -0.28, +0.49)  heading_err=+0.05  cmd v=0.150 w=+0.135
+[INFO] [1795965148.314488568] [pid_path_tracker]: t= 39.7  pose=(-0.25, -0.20, +0.62)  heading_err=+0.04  cmd v=0.139 w=+0.087
+[INFO] [1795965149.344740561] [pid_path_tracker]: t= 40.7  pose=(-0.15, -0.12, +0.68)  heading_err=+0.00  cmd v=0.082 w=+0.005
+[INFO] [1795965150.377510225] [pid_path_tracker]: t= 41.8  pose=(-0.09, -0.07, +0.68)  heading_err=-0.00  cmd v=0.048 w=-0.018
+[INFO] [1795965151.378167375] [pid_path_tracker]: t= 42.8  pose=(-0.05, -0.04, +0.68)  heading_err=-0.00  cmd v=0.030 w=-0.010
+[INFO] [1795965151.975641404] [pid_path_tracker]: goal reached at t=43.4 s, pose=(-0.04, -0.03)
+[INFO] [1795965152.008134693] [pid_path_tracker]: trajectory saved to /home/x/malak_pid/outputs/run_20261129_161148.csv (path: run_20261129_161148_path.csv); plot it with tools/plot_run.py

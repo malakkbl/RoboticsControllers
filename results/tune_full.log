@@ -1,0 +1,144 @@
+[INFO] [1795966775.612022356] [pid_tuner]: PLAN: tune ['kp', 'kd'] starting from heading: {kp: 2.5, ki: 0, kd: 0.15}; bounds {'kp': [0.5, 6.0], 'ki': [0.0, 0.5], 'kd': [0.0, 0.5]}
+      shapes: circle (2.5 m), square (2.9 m), figure8 (3.0 m) at v_ref=0.15 m/s, corner radius 0.2 m
+      up to 22 evaluations of about 80 s each = up to 29 min (often fewer)
+      abort a shape if > 40 cm from the path; stop after 3 failed evaluations in a row
+      drives back to the starting position whenever it is more than 10 cm away from it
+      result file: /home/x/malak_pid/outputs/tuning_20261129_163935.yaml
+[INFO] [1795966775.795725936] [pid_tuner]: pose received: tuning starts; start position (-0.06, 0.04)
+[INFO] [1795966777.830679302] [pid_tuner]: evaluation 1: heading: {kp: 2.5, ki: 0, kd: 0.15}
+[INFO] [1795966777.838189290] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795966800.936608892] [pid_tuner]:   shape 2/3: square
+[INFO] [1795966827.034601832] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795966859.432354823] [pid_tuner]:   evaluation 1: cost 4.90   (circle: rmse 5.2 cm, effort 1.4; square: rmse 3.7 cm, effort 1.0; figure8: rmse 4.1 cm, effort 1.0)
+[INFO] [1795966861.430630161] [pid_tuner]: evaluation 2: heading: {kp: 3.75, ki: 0, kd: 0.15}
+[INFO] [1795966861.438854130] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795966883.798562529] [pid_tuner]:   returning to the start position (13 cm away)
+[INFO] [1795966888.002550781] [pid_tuner]:   shape 2/3: square
+[INFO] [1795966913.670532340] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795966945.532247482] [pid_tuner]:   evaluation 2: cost 5.79   (circle: rmse 6.4 cm, effort 1.7; square: rmse 4.4 cm, effort 1.2; figure8: rmse 4.5 cm, effort 1.2)
+[INFO] [1795966947.530672781] [pid_tuner]: evaluation 3: heading: {kp: 1.25, ki: 0, kd: 0.15}
+[INFO] [1795966947.539419285] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795966972.032229338] [pid_tuner]:   returning to the start position (13 cm away)
+[INFO] [1795966976.301512227] [pid_tuner]:   shape 2/3: square
+[INFO] [1795967003.668268657] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795967038.398715170] [pid_tuner]:   evaluation 3: cost 2.99   (circle: rmse 2.8 cm, effort 1.0; square: rmse 1.9 cm, effort 0.7; figure8: rmse 2.9 cm, effort 1.0)
+[INFO] [1795967040.396665329] [pid_tuner]: evaluation 4: heading: {kp: 1.25, ki: 0, kd: 0.225}
+[INFO] [1795967040.406928463] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795967064.935693305] [pid_tuner]:   returning to the start position (13 cm away)
+[INFO] [1795967069.202973971] [pid_tuner]:   shape 2/3: square
+[INFO] [1795967096.573948032] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795967131.165757344] [pid_tuner]:   evaluation 4: cost 3.28   (circle: rmse 3.0 cm, effort 1.4; square: rmse 1.9 cm, effort 0.9; figure8: rmse 3.0 cm, effort 1.4)
+[INFO] [1795967133.197555060] [pid_tuner]: evaluation 5: heading: {kp: 1.25, ki: 0, kd: 0.075}
+[INFO] [1795967133.211058290] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795967157.702332161] [pid_tuner]:   returning to the start position (12 cm away)
+[INFO] [1795967161.868736049] [pid_tuner]:   shape 2/3: square
+[INFO] [1795967189.337257372] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795967224.197664146] [pid_tuner]:   evaluation 5: cost 2.83   (circle: rmse 2.9 cm, effort 0.6; square: rmse 1.8 cm, effort 0.4; figure8: rmse 2.9 cm, effort 0.6)
+[INFO] [1795967226.196483988] [pid_tuner]: evaluation 6: heading: {kp: 1.88, ki: 0, kd: 0.075}
+[INFO] [1795967226.206079208] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795967249.571038110] [pid_tuner]:   returning to the start position (12 cm away)
+[INFO] [1795967253.771621606] [pid_tuner]:   shape 2/3: square
+[INFO] [1795967280.374404795] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795967313.564896080] [pid_tuner]:   evaluation 6: cost 4.07   (circle: rmse 4.5 cm, effort 0.8; square: rmse 3.0 cm, effort 0.6; figure8: rmse 3.7 cm, effort 0.7)
+[INFO] [1795967315.563504757] [pid_tuner]: evaluation 7: heading: {kp: 0.625, ki: 0, kd: 0.075}
+[INFO] [1795967315.573650551] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795967343.801381420] [pid_tuner]:   returning to the start position (12 cm away)
+[INFO] [1795967348.037656847] [pid_tuner]:   shape 2/3: square
+[INFO] [1795967378.205589314] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795967418.797995496] [pid_tuner]:   evaluation 7: cost 3.85   (circle: rmse 3.8 cm, effort 0.3; square: rmse 3.5 cm, effort 0.3; figure8: rmse 3.7 cm, effort 0.5)
+[INFO] [1795967420.796802630] [pid_tuner]: evaluation 8: heading: {kp: 1.25, ki: 0, kd: 0.112}
+[INFO] [1795967420.803152694] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795967445.769251694] [pid_tuner]:   returning to the start position (10 cm away)
+[INFO] [1795967449.668831794] [pid_tuner]:   shape 2/3: square
+[INFO] [1795967477.035590052] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795967511.665944373] [pid_tuner]:   evaluation 8: cost 2.94   (circle: rmse 3.0 cm, effort 0.8; square: rmse 1.8 cm, effort 0.6; figure8: rmse 2.9 cm, effort 0.8)
+[INFO] [1795967513.664151301] [pid_tuner]: evaluation 9: heading: {kp: 1.25, ki: 0, kd: 0.0375}
+[INFO] [1795967513.670473402] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795967538.366963939] [pid_tuner]:   returning to the start position (12 cm away)
+[INFO] [1795967542.570320813] [pid_tuner]:   shape 2/3: square
+[INFO] [1795967570.034089363] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795967604.766243635] [pid_tuner]:   evaluation 9: cost 2.71   (circle: rmse 2.9 cm, effort 0.4; square: rmse 1.8 cm, effort 0.3; figure8: rmse 2.9 cm, effort 0.5)
+[INFO] [1795967606.796684001] [pid_tuner]: evaluation 10: heading: {kp: 1.88, ki: 0, kd: 0.0375}
+[INFO] [1795967606.803798755] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795967630.300932229] [pid_tuner]:   returning to the start position (12 cm away)
+[INFO] [1795967634.434126103] [pid_tuner]:   shape 2/3: square
+[INFO] [1795967660.934541856] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795967694.032440538] [pid_tuner]:   evaluation 10: cost 3.99   (circle: rmse 4.5 cm, effort 0.6; square: rmse 3.0 cm, effort 0.5; figure8: rmse 3.7 cm, effort 0.5)
+[INFO] [1795967696.063333960] [pid_tuner]: evaluation 11: heading: {kp: 0.625, ki: 0, kd: 0.0375}
+[INFO] [1795967696.070780828] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795967724.265429760] [pid_tuner]:   returning to the start position (12 cm away)
+[INFO] [1795967728.436850675] [pid_tuner]:   shape 2/3: square
+[INFO] [1795967758.639995687] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795967799.198441187] [pid_tuner]:   evaluation 11: cost 3.77   (circle: rmse 3.8 cm, effort 0.2; square: rmse 3.6 cm, effort 0.2; figure8: rmse 3.6 cm, effort 0.3)
+[INFO] [1795967801.196827895] [pid_tuner]: evaluation 12: heading: {kp: 1.25, ki: 0, kd: 0.0625}
+[INFO] [1795967801.202815418] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795967825.934175542] [pid_tuner]:   returning to the start position (11 cm away)
+[INFO] [1795967829.968809446] [pid_tuner]:   shape 2/3: square
+[INFO] [1795967857.468990049] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795967892.198006505] [pid_tuner]:   evaluation 12: cost 2.82   (circle: rmse 3.0 cm, effort 0.6; square: rmse 1.8 cm, effort 0.4; figure8: rmse 2.9 cm, effort 0.6)
+[INFO] [1795967894.230718982] [pid_tuner]: evaluation 13: heading: {kp: 1.25, ki: 0, kd: 0.0125}
+[INFO] [1795967894.238403542] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795967918.770206261] [pid_tuner]:   returning to the start position (12 cm away)
+[INFO] [1795967922.937313044] [pid_tuner]:   shape 2/3: square
+[INFO] [1795967950.400865136] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795967985.198191222] [pid_tuner]:   evaluation 13: cost 2.63   (circle: rmse 2.9 cm, effort 0.3; square: rmse 1.7 cm, effort 0.2; figure8: rmse 2.8 cm, effort 0.3)
+[INFO] [1795967987.197932760] [pid_tuner]: evaluation 14: heading: {kp: 1.56, ki: 0, kd: 0.0375}
+[INFO] [1795967987.203888436] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795968011.033320172] [pid_tuner]:   returning to the start position (13 cm away)
+[INFO] [1795968015.238464633] [pid_tuner]:   shape 2/3: square
+[INFO] [1795968042.204508697] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795968075.798440241] [pid_tuner]:   evaluation 14: cost 3.45   (circle: rmse 3.8 cm, effort 0.5; square: rmse 2.4 cm, effort 0.4; figure8: rmse 3.4 cm, effort 0.5)
+[INFO] [1795968077.830853728] [pid_tuner]: evaluation 15: heading: {kp: 0.938, ki: 0, kd: 0.0375}
+[INFO] [1795968077.838026071] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795968103.568955167] [pid_tuner]:   returning to the start position (13 cm away)
+[INFO] [1795968107.836418015] [pid_tuner]:   shape 2/3: square
+[INFO] [1795968136.235578078] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795968172.867203158] [pid_tuner]:   evaluation 15: cost 2.17   (circle: rmse 2.1 cm, effort 0.3; square: rmse 1.5 cm, effort 0.3; figure8: rmse 2.5 cm, effort 0.4)
+[INFO] [1795968174.863414309] [pid_tuner]: evaluation 16: heading: {kp: 0.938, ki: 0, kd: 0.05}
+[INFO] [1795968174.870380117] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795968200.571683727] [pid_tuner]:   returning to the start position (12 cm away)
+[INFO] [1795968204.734780515] [pid_tuner]:   shape 2/3: square
+[INFO] [1795968233.102550068] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795968269.864900707] [pid_tuner]:   evaluation 16: cost 2.29   (circle: rmse 2.2 cm, effort 0.4; square: rmse 1.5 cm, effort 0.3; figure8: rmse 2.5 cm, effort 0.5)
+[INFO] [1795968271.863335690] [pid_tuner]: evaluation 17: heading: {kp: 0.938, ki: 0, kd: 0.025}
+[INFO] [1795968271.869777573] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795968297.505269307] [pid_tuner]:   returning to the start position (12 cm away)
+[INFO] [1795968301.675337077] [pid_tuner]:   shape 2/3: square
+[INFO] [1795968329.868448424] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795968366.598092441] [pid_tuner]:   evaluation 17: cost 2.21   (circle: rmse 2.3 cm, effort 0.3; square: rmse 1.5 cm, effort 0.2; figure8: rmse 2.5 cm, effort 0.3)
+[INFO] [1795968368.596501781] [pid_tuner]: evaluation 18: heading: {kp: 1.17, ki: 0, kd: 0.0375}
+[INFO] [1795968368.602829018] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795968393.532537274] [pid_tuner]:   returning to the start position (12 cm away)
+[INFO] [1795968397.667676436] [pid_tuner]:   shape 2/3: square
+[INFO] [1795968425.368567960] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795968460.566185887] [pid_tuner]:   evaluation 18: cost 2.54   (circle: rmse 2.7 cm, effort 0.4; square: rmse 1.6 cm, effort 0.3; figure8: rmse 2.7 cm, effort 0.4)
+[INFO] [1795968462.596106635] [pid_tuner]: evaluation 19: heading: {kp: 0.703, ki: 0, kd: 0.0375}
+[INFO] [1795968462.620834936] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795968490.206508062] [pid_tuner]:   returning to the start position (12 cm away)
+[INFO] [1795968494.404718803] [pid_tuner]:   shape 2/3: square
+[INFO] [1795968523.941591399] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795968563.233385782] [pid_tuner]:   evaluation 19: cost 3.04   (circle: rmse 3.0 cm, effort 0.2; square: rmse 2.7 cm, effort 0.2; figure8: rmse 3.0 cm, effort 0.3)
+[INFO] [1795968565.263290581] [pid_tuner]: evaluation 20: heading: {kp: 0.938, ki: 0, kd: 0.05}
+[INFO] [1795968565.274515169] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795968591.293663651] [pid_tuner]:   returning to the start position (11 cm away)
+[INFO] [1795968595.171916517] [pid_tuner]:   shape 2/3: square
+[INFO] [1795968623.468205701] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795968660.164854969] [pid_tuner]:   evaluation 20: cost 2.30   (circle: rmse 2.3 cm, effort 0.4; square: rmse 1.5 cm, effort 0.3; figure8: rmse 2.5 cm, effort 0.5)
+[INFO] [1795968662.163153704] [pid_tuner]: evaluation 21: heading: {kp: 2.5, ki: 0, kd: 0.15}
+[INFO] [1795968662.169926480] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795968685.265615194] [pid_tuner]:   returning to the start position (12 cm away)
+[INFO] [1795968689.403375408] [pid_tuner]:   shape 2/3: square
+[INFO] [1795968715.537868848] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795968747.798352444] [pid_tuner]:   evaluation 21: cost 4.99   (circle: rmse 5.4 cm, effort 1.4; square: rmse 3.7 cm, effort 1.0; figure8: rmse 4.2 cm, effort 1.0)
+[INFO] [1795968749.830795769] [pid_tuner]: evaluation 22: heading: {kp: 0.938, ki: 0, kd: 0.0375}
+[INFO] [1795968749.838590785] [pid_tuner]:   shape 1/3: circle
+[INFO] [1795968775.367673647] [pid_tuner]:   returning to the start position (13 cm away)
+[INFO] [1795968779.636771787] [pid_tuner]:   shape 2/3: square
+[INFO] [1795968808.134562818] [pid_tuner]:   shape 3/3: figure8
+[INFO] [1795968844.865976541] [pid_tuner]:   evaluation 22: cost 2.16   (circle: rmse 2.0 cm, effort 0.3; square: rmse 1.5 cm, effort 0.3; figure8: rmse 2.5 cm, effort 0.4)
+[INFO] [1795968844.894910091] [pid_tuner]: 
+TUNING FINISHED (confirmed)
+  start  heading: {kp: 2.5, ki: 0, kd: 0.15}   cost 4.945
+  best   heading: {kp: 0.938, ki: 0, kd: 0.0375}   cost 2.168
+  paste under controllers.pid in config.yaml:   heading: {kp: 0.938, ki: 0, kd: 0.0375}
+  saved to /home/x/malak_pid/outputs/tuning_20261129_163935.yaml

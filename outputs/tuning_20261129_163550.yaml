@@ -1,0 +1,33 @@
+gains:
+  kp: 2.5
+  ki: 0.0
+  kd: 0.15
+start_gains:
+  kp: 2.5
+  ki: 0.0
+  kd: 0.15
+complete: true
+reason: no change improved on the starting gains
+baseline_cost: 5.961
+tuned_cost: 5.961
+evaluations: 2
+config_snippet: 'heading: {kp: 2.5, ki: 0, kd: 0.15}'
+finished_at: '2026-11-29 16:36:36'
+history:
+- gains:
+    kp: 2.5
+    ki: 0.0
+    kd: 0.15
+  cost: 5.961
+- gains:
+    kp: 3.75
+    ki: 0.0
+    kd: 0.15
+  cost: 7.051
+mode: robot
+shapes:
+- circle
+v_ref: 0.15
+weights:
+  cte_cm: 1.0
+  effort: 0.5

@@ -1,0 +1,19 @@
+[INFO] [1795966550.259133649] [pid_tuner]: PLAN: tune ['kp', 'kd'] starting from heading: {kp: 2.5, ki: 0, kd: 0.15}; bounds {'kp': [0.5, 6.0], 'ki': [0.0, 0.5], 'kd': [0.0, 0.5]}
+      shapes: circle (2.5 m) at v_ref=0.15 m/s, corner radius 0.2 m
+      up to 4 evaluations of about 24 s each = up to 2 min (often fewer)
+      abort a shape if > 40 cm from the path; stop after 3 failed evaluations in a row
+      drives back to the starting position whenever it is more than 10 cm away from it
+      result file: /home/x/malak_pid/outputs/tuning_20261129_163550.yaml
+[INFO] [1795966550.446449952] [pid_tuner]: pose received: tuning starts; start position (-0.00, 0.00)
+[INFO] [1795966552.480975924] [pid_tuner]: evaluation 1: heading: {kp: 2.5, ki: 0, kd: 0.15}
+[INFO] [1795966552.493744153] [pid_tuner]:   shape 1/1: circle
+[INFO] [1795966573.420829109] [pid_tuner]:   evaluation 1: cost 5.96   (circle: rmse 5.3 cm, effort 1.4)
+[INFO] [1795966575.447418550] [pid_tuner]: evaluation 2: heading: {kp: 3.75, ki: 0, kd: 0.15}
+[INFO] [1795966575.456668427] [pid_tuner]:   shape 1/1: circle
+[INFO] [1795966596.249239316] [pid_tuner]:   evaluation 2: cost 7.05   (circle: rmse 6.2 cm, effort 1.7)
+[INFO] [1795966596.262723117] [pid_tuner]: 
+TUNING FINISHED (no change improved on the starting gains)
+  start  heading: {kp: 2.5, ki: 0, kd: 0.15}   cost 5.961
+  best   heading: {kp: 2.5, ki: 0, kd: 0.15}   cost 5.961
+  paste under controllers.pid in config.yaml:   heading: {kp: 2.5, ki: 0, kd: 0.15}
+  saved to /home/x/malak_pid/outputs/tuning_20261129_163550.yaml

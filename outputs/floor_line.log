@@ -1,0 +1,13 @@
+[INFO] [1795962809.649422329] [pid_path_tracker]: pid node ready: pose=/odometry/filtered (Odometry) cmd=/cmd_vel rate=30 Hz v_ref=0.15 path=file paths/line_1m.csv frame=absolute
+[WARN] [1795962809.653578918] [pid_path_tracker]: waiting for the first pose on the pose topic...
+[INFO] [1795962809.686419281] [pid_path_tracker]: run started: pose=(-0.00, 0.00, -0.00 rad), path 1.00 m, from (0.00, 0.00) to (1.00, 0.00)
+[INFO] [1795962809.691202123] [pid_path_tracker]: t= -0.0  pose=(-0.00, 0.00, -0.00)  heading_err=+0.00  cmd v=0.150 w=+0.003
+[INFO] [1795962810.721174269] [pid_path_tracker]: t=  1.0  pose=(0.11, -0.00, -0.00)  heading_err=+0.00  cmd v=0.150 w=+0.006
+[INFO] [1795962811.721808406] [pid_path_tracker]: t=  2.0  pose=(0.26, 0.00, +0.00)  heading_err=-0.00  cmd v=0.150 w=-0.014
+[INFO] [1795962812.754251064] [pid_path_tracker]: t=  3.1  pose=(0.42, 0.00, -0.00)  heading_err=+0.00  cmd v=0.150 w=+0.010
+[INFO] [1795962813.754308056] [pid_path_tracker]: t=  4.1  pose=(0.57, -0.00, +0.00)  heading_err=-0.00  cmd v=0.150 w=-0.009
+[INFO] [1795962814.754590192] [pid_path_tracker]: t=  5.1  pose=(0.72, 0.00, +0.00)  heading_err=-0.01  cmd v=0.119 w=-0.016
+[INFO] [1795962815.787407253] [pid_path_tracker]: t=  6.1  pose=(0.84, 0.00, -0.01)  heading_err=+0.00  cmd v=0.069 w=+0.009
+[INFO] [1795962816.820724122] [pid_path_tracker]: t=  7.1  pose=(0.91, 0.00, -0.00)  heading_err=-0.00  cmd v=0.040 w=-0.014
+[INFO] [1795962817.824060263] [pid_path_tracker]: t=  8.1  pose=(0.94, 0.00, -0.00)  heading_err=-0.00  cmd v=0.030 w=-0.008
+[INFO] [1795962818.055839522] [pid_path_tracker]: goal reached at t=8.4 s, pose=(0.95, 0.00)

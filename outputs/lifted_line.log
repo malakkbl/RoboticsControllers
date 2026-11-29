@@ -1,0 +1,14 @@
+[INFO] [1795962714.854669063] [pid_path_tracker]: pid node ready: pose=/odometry/filtered (Odometry) cmd=/cmd_vel rate=30 Hz v_ref=0.15 path=file paths/line_1m.csv frame=absolute
+[WARN] [1795962714.858532036] [pid_path_tracker]: waiting for the first pose on the pose topic...
+[WARN] [1795962714.892567670] [pid_path_tracker]: robot is 1.54 m from the path start: is the path in the same frame as the pose? (use path_frame:=robot_start to start the path where the robot is)
+[INFO] [1795962714.896066962] [pid_path_tracker]: run started: pose=(1.54, 0.00, -0.00 rad), path 1.00 m, from (0.00, 0.00) to (1.00, 0.00)
+[INFO] [1795962714.901135384] [pid_path_tracker]: t= -0.0  pose=(1.54, 0.00, -0.00)  heading_err=-3.14  cmd v=0.022 w=-1.000
+[INFO] [1795962715.927095960] [pid_path_tracker]: t=  1.0  pose=(1.56, -0.00, -0.75)  heading_err=-2.40  cmd v=0.022 w=-1.000
+[INFO] [1795962716.961567889] [pid_path_tracker]: t=  2.1  pose=(1.57, -0.03, -1.77)  heading_err=-1.42  cmd v=0.022 w=-1.000
+[INFO] [1795962717.993248469] [pid_path_tracker]: t=  3.1  pose=(1.53, -0.06, -2.79)  heading_err=-0.47  cmd v=0.134 w=-1.000
+[INFO] [1795962718.994443675] [pid_path_tracker]: t=  4.1  pose=(1.39, -0.06, +2.94)  heading_err=+0.05  cmd v=0.150 w=+0.115
+[INFO] [1795962720.027035391] [pid_path_tracker]: t=  5.1  pose=(1.24, -0.04, +2.99)  heading_err=-0.00  cmd v=0.105 w=-0.007
+[INFO] [1795962721.029433911] [pid_path_tracker]: t=  6.1  pose=(1.14, -0.02, +2.98)  heading_err=+0.01  cmd v=0.063 w=+0.020
+[INFO] [1795962722.061076078] [pid_path_tracker]: t=  7.2  pose=(1.08, -0.01, +3.00)  heading_err=-0.01  cmd v=0.036 w=-0.013
+[INFO] [1795962723.061370451] [pid_path_tracker]: t=  8.2  pose=(1.05, -0.01, +2.99)  heading_err=-0.00  cmd v=0.030 w=-0.005
+[INFO] [1795962723.260840544] [pid_path_tracker]: goal reached at t=8.4 s, pose=(1.05, -0.01)

@@ -95,7 +95,7 @@ fig.tight_layout(); plt.show()
 display(pd.DataFrame(rows).T[COLS].round(3))
 """)
 M("""
-**P gain (proportional).** Too low (`kp=0.5`) and the robot reacts slowly: it lags and swings wide. Increasing `kp` makes it react faster, but `steering_effort` (total variation of the steering command) rises steadily, because the noisy heading measurement is multiplied by `kp` and sent straight to the motors. Past a point you only buy jitter. The best tracking here is around `kp=1`; the config default of 2.5 reacts faster at the cost of more jitter. Pick the value on the real robot by watching both the tracking error and how nervous the wheels sound.
+**P gain (proportional).** Too low (`kp=0.5`) and the robot reacts slowly: it lags and swings wide. Increasing `kp` makes it react faster, but `steering_effort` (total variation of the steering command) rises steadily, because the noisy heading measurement is multiplied by `kp` and sent straight to the motors. Past a point you only buy jitter. The best tracking here is around `kp=1`; the old config default of 2.5 reacted faster at the cost of more jitter. On the real robot the online tuning chose about 0.94 (kp 0.938, kd 0.0375), close to this simulated result. Pick the value on the real robot by watching both the tracking error and how nervous the wheels sound.
 """)
 C("""
 # --- D term: does it help? ---

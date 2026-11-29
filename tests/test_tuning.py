@@ -123,9 +123,10 @@ def main():
     print("  ok  unknown gain names and out-of-range start are refused")
 
     # 9. config helpers and the result file
+    g0, v0 = get_gains(CFG), CFG["controllers"]["pid"]["v_ref"]
     c2 = with_gains(CFG, {"kp": 9.0, "ki": 0.1, "kd": 0.2}, v_ref=0.08)
     assert get_gains(c2) == {"kp": 9.0, "ki": 0.1, "kd": 0.2} and c2["controllers"]["pid"]["v_ref"] == 0.08
-    assert get_gains(CFG)["kp"] == 2.5 and CFG["controllers"]["pid"]["v_ref"] == 0.18   # the original is untouched
+    assert get_gains(CFG) == g0 and CFG["controllers"]["pid"]["v_ref"] == v0              # the original is untouched
     assert config_snippet({"kp": 2.5, "ki": 0.0, "kd": 0.15}) == "heading: {kp: 2.5, ki: 0, kd: 0.15}"
     with tempfile.TemporaryDirectory() as d:
         t = make()
