@@ -22,6 +22,8 @@ Parameters (all optional; set with `-p name:=value`):
     dry_run       false            compute and log commands but publish ZERO speed (safe check of the whole chain)
     log_file      ""               where to save the trajectory of the run (csv; the reference path goes to <name>_path.csv).
                                    Empty = outputs/run_<date>_<time>.csv, "off" = do not save. Plot it with tools/plot_run.py
+    live_file     ""               a text stream of the run for tools/live_plot.py (reference path + one line per control step,
+                                   rewritten at the start of every run). Empty = outputs/live.csv, "off" = do not write it
     pose_timeout  0.3              s without a new pose before the robot is stopped
     config_file   ""               other config yaml (default: the project's config.yaml)
 
@@ -67,6 +69,7 @@ class PIDNode(Node):
         corner_radius = p("corner_radius", -1.0)
         # dynamic typing: ROS reads `-p log_file:=off` as the boolean False, so accept text and booleans
         log_file = self.declare_parameter("log_file", "", ParameterDescriptor(dynamic_typing=True)).value
+        live_file = self.declare_parameter("live_file", "", ParameterDescriptor(dynamic_typing=True)).value
 
         if self.pose_type not in POSE_MSG_TYPES:
             raise ValueError(f"pose_type must be one of {list(POSE_MSG_TYPES)}, got {self.pose_type!r}")
@@ -97,6 +100,11 @@ class PIDNode(Node):
         self.target_pub = self.create_publisher(PointStamped, "/pid/target", 10)
         self.frame_id = "odom"        # replaced by the frame name in the pose messages; a label only, the path is in the pose's own frame
         self.rows, self.path_used, self.log_saved = [], None, False
+        self.live, self.live_path = None, None
+        if not (live_file is False or str(live_file).lower() in ("off", "none", "false")):
+            self.live_path = pathlib.Path(live_file) if isinstance(live_file, str) and live_file else ROOT / "outputs" / "live.csv"
+            if not self.live_path.is_absolute():
+                self.live_path = ROOT / self.live_path
         if log_file is False or str(log_file).lower() in ("off", "none", "false"):
             self.log_path = None
         else:
@@ -162,6 +170,7 @@ class PIDNode(Node):
         self.ctrl.reset(path, self.dt)
         self.path_used = path
         self._publish_path(path)
+        self._open_live(path)
         self.t0 = self.get_clock().now()
         self.get_logger().info(
             f"run started: pose=({pose[0]:.2f}, {pose[1]:.2f}, {pose[2]:.2f} rad), path {path.length:.2f} m, "
@@ -178,8 +187,32 @@ class PIDNode(Node):
             msg.poses.append(ps)
         self.path_pub.publish(msg)
 
+    def _open_live(self, path):
+        """Start the live stream of this run: `RUN,<time>`, then `P,x,y` for the reference path, later one `T,...` line per step."""
+        if self.live_path is None:
+            return
+        try:
+            self.live_path.parent.mkdir(parents=True, exist_ok=True)
+            self.live = open(self.live_path, "w", buffering=1)             # line buffered: every line is visible at once
+            self.live.write(time.strftime("RUN,%Y-%m-%d %H:%M:%S\n"))
+            for x, y in list(path.xy[::5]) + [path.xy[-1]]:
+                self.live.write(f"P,{x:.4f},{y:.4f}\n")
+        except OSError as e:
+            self.get_logger().warn(f"cannot write the live file {self.live_path}: {e}")
+            self.live = None
+
+    def _live_row(self, row):
+        if self.live is not None:
+            try:
+                self.live.write("T," + ",".join(f"{v:.4f}" for v in row) + "\n")
+            except OSError:
+                self.live = None
+
     def save_log(self):
-        """Write the trajectory (and the reference path next to it) once, at the end of the run."""
+        """Close the live stream, then write the trajectory (and the reference path next to it) once, at the end of the run."""
+        if self.live is not None:
+            self.live.close()
+            self.live = None
         if self.log_saved or self.log_path is None or not self.rows or self.path_used is None:
             return
         self.log_saved = True
@@ -225,6 +258,7 @@ class PIDNode(Node):
         tgt = d.get("target", (float("nan"), float("nan")))
         self.rows.append([t, *self.pose, v, w, d.get("heading_err", float("nan")), tgt[0], tgt[1],
                           self.ctrl.path.cross_track(self.pose[:2])])
+        self._live_row(self.rows[-1])
         pt = PointStamped()
         pt.header.stamp, pt.header.frame_id = now.to_msg(), self.frame_id
         pt.point.x, pt.point.y = float(tgt[0]), float(tgt[1])

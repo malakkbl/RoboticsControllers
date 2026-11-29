@@ -14,7 +14,11 @@ import argparse
 import pathlib
 import sys
 
-import numpy as np
+try:
+    import matplotlib  # noqa: F401  (checked here so that the message below comes first)
+    import numpy as np
+except ImportError:
+    sys.exit("this script needs numpy and matplotlib, which this Python does not have. Either use a Python that has them (for example conda's: `python tools/plot_run.py ...`), or make a small environment once: `python3 -m venv ~/pid_plot_env && ~/pid_plot_env/bin/pip install numpy matplotlib`, then run `~/pid_plot_env/bin/python tools/plot_run.py ...`")
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 

@@ -78,6 +78,8 @@ def scenario(rec, name, fake_params, node_params, seconds, until_node_exit=False
     rec.cmds.clear(); rec.poses.clear(); rec.paths.clear(); rec.targets.clear()
     if script == "pid_node.py" and not any(q.startswith("log_file") for q in node_params):
         node_params = [*node_params, "log_file:=off"]                       # do not write run files into outputs/ during tests
+    if script == "pid_node.py" and not any(q.startswith("live_file") for q in node_params):
+        node_params = [*node_params, "live_file:=off"]
     fake = start("fake_robot.py", *fake_params, log=f"/tmp/{name}_fake.log")
     time.sleep(1.5)                                                         # let the fake robot start publishing
     node = start(script, *node_params, log=f"/tmp/{name}_node.log")
@@ -104,7 +106,7 @@ def main():
     failures = []
 
     print("A: normal run to the goal")
-    r = scenario(rec, "A", ["start_pose:=[0.0, 0.1, 0.0]"], ["path_file:=" + str(ROOT / "paths/line_1m.csv"), "log_file:=/tmp/A_run.csv"],
+    r = scenario(rec, "A", ["start_pose:=[0.0, 0.1, 0.0]"], ["path_file:=" + str(ROOT / "paths/line_1m.csv"), "log_file:=/tmp/A_run.csv", "live_file:=/tmp/A_live.csv"],
                  60, until_node_exit=True)
     nz = [(v, w) for _, v, w in rec.cmds]
     end_err = math.hypot(rec.poses[-1][1] - 1.0, rec.poses[-1][2] - 0.0) if rec.poses else 9
@@ -125,6 +127,10 @@ def main():
           and abs(rec.paths[0].poses[-1].pose.position.x - 1.0) < 1e-3,
           "path published on /pid/path (latched, frame of the pose, ends at x=1)", failures)
     check(len(rec.targets) > 50, f"aim point published on /pid/target ({len(rec.targets)} messages)", failures)
+    live = pathlib.Path("/tmp/A_live.csv").read_text().splitlines() if pathlib.Path("/tmp/A_live.csv").exists() else []
+    n_p, n_t = sum(l.startswith("P,") for l in live), sum(l.startswith("T,") for l in live)
+    check(bool(live) and live[0].startswith("RUN,") and 20 <= n_p <= 25 and n_t == len(rows) - 1 and all(len(l.split(",")) == 11 for l in live if l.startswith("T,")),
+          f"live stream written: RUN line, {n_p} path points, {n_t} step lines (same as the run log)", failures, r["node_log"])
 
     print("B: pose stops arriving after 4 s")
     r = scenario(rec, "B", ["start_pose:=[0.0, 0.0, 0.0]", "drop_pose_after:=4.0"],
