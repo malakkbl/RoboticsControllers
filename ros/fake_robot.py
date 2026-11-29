@@ -4,6 +4,7 @@
 Runs the same simulator as the notebook (common/robot.py: limits, latency, noisy pose) behind ROS topics:
     listens   /cmd_vel    (Twist)
     publishes /robot_pose (PoseStamped, noisy like a real pose source)
+              or, with pose_type:=Odometry pose_topic:=/odometry/filtered, an Odometry message like the real robot's EKF
 
 Like the real Pi, it zeroes the speed if no command arrives for 0.5 s.
 
@@ -18,6 +19,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 import rclpy
 from geometry_msgs.msg import PoseStamped, Twist
+from nav_msgs.msg import Odometry
 from rclpy.node import Node
 
 from common.config import load_config
@@ -34,7 +36,9 @@ class FakeRobot(Node):
         self.last_cmd_time = None
         self.t0 = self.get_clock().now()
         self.create_subscription(Twist, "/cmd_vel", self._on_cmd, 10)
-        self.pose_pub = self.create_publisher(PoseStamped, "/robot_pose", 10)
+        self.odom = self.declare_parameter("pose_type", "PoseStamped").value == "Odometry"
+        topic = self.declare_parameter("pose_topic", "/robot_pose").value
+        self.pose_pub = self.create_publisher(Odometry if self.odom else PoseStamped, topic, 10)
         self.create_timer(self.sim.dt, self._tick)
         self.get_logger().info(f"fake robot at {start}")
 
@@ -50,10 +54,11 @@ class FakeRobot(Node):
         if self.drop_after >= 0 and (now - self.t0).nanoseconds * 1e-9 > self.drop_after:
             return                                                         # simulate a dead pose source
         x, y, th = self.sim.measure()
-        msg = PoseStamped()
-        msg.header.stamp, msg.header.frame_id = now.to_msg(), "map"
-        msg.pose.position.x, msg.pose.position.y = float(x), float(y)
-        msg.pose.orientation.z, msg.pose.orientation.w = math.sin(th / 2), math.cos(th / 2)
+        msg = Odometry() if self.odom else PoseStamped()
+        msg.header.stamp, msg.header.frame_id = now.to_msg(), "odom" if self.odom else "map"
+        pose = msg.pose.pose if self.odom else msg.pose
+        pose.position.x, pose.position.y = float(x), float(y)
+        pose.orientation.z, pose.orientation.w = math.sin(th / 2), math.cos(th / 2)
         self.pose_pub.publish(msg)
 
 

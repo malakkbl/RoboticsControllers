@@ -9,6 +9,7 @@ Scenarios
   E  tuning where the very first evaluation fails (abort distance impossible to meet): stops at once, start gains kept
   F  tuning with plan_only: prints the plan, exits, publishes nothing
   G  tuning when the pose stops arriving: robot stopped, tuning ends by itself, partial result saved
+  H  the settings for the real CC robot (ros/cc_robot_params.yaml: pose from /odometry/filtered as Odometry): goal reached
 """
 import math
 import pathlib
@@ -43,7 +44,7 @@ class Recorder(Node):
 def start(script, *params, log):
     args = [sys.executable, str(ROOT / "ros" / script), "--ros-args"]
     for p in params:
-        args += ["-p", p]
+        args += ["--params-file", p[1:]] if p.startswith("@") else ["-p", p]     # "@file" = a ROS parameter file
     return subprocess.Popen(args, stdout=open(log, "w"), stderr=subprocess.STDOUT)
 
 
@@ -177,6 +178,14 @@ def main():
     out = yaml.safe_load(res.read_text()) if res.exists() else {}
     check(out.get("complete") is False and "pose lost" in out.get("reason", "") and out.get("baseline_cost") is not None,
           f"partial result saved with the cost measured so far ({out.get('reason')})", failures, r["node_log"])
+
+    print("H: the CC robot's parameter file (Odometry on /odometry/filtered)")
+    rec.poses.clear()
+    r = scenario(rec, "H", ["start_pose:=[0.0, 0.0, 0.0]", "pose_type:=Odometry", "pose_topic:=/odometry/filtered"],
+                 ["@" + str(ROOT / "ros" / "cc_robot_params.yaml"), "path_file:=" + str(ROOT / "paths/line_1m.csv")], 60, until_node_exit=True)
+    log_text = pathlib.Path(r["node_log"]).read_text()
+    check("/odometry/filtered (Odometry)" in log_text, "node read the settings from the parameter file", failures, r["node_log"])
+    check(r["exited"] and r["code"] == 0, "node reached the goal using the Odometry message and exited cleanly", failures, r["node_log"])
 
     rec.destroy_node(); rclpy.shutdown()
     print("\nALL ROS CHECKS PASSED" if not failures else f"\n{len(failures)} CHECK(S) FAILED")

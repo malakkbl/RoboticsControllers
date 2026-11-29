@@ -1,0 +1,20 @@
+# Settings for the CC robot (the professor's robot), for both ros/pid_node.py and ros/tune_node.py.
+# Use:  python3 ros/pid_node.py --ros-args --params-file ros/cc_robot_params.yaml -p path_file:=paths/line_1m.csv
+# (put -p options AFTER --params-file so they win over the file)
+#
+# Why /odometry/filtered and not /robot_pose: /robot_pose comes from the TF map -> base_link, which only exists when
+# SLAM runs, and SLAM needs the LiDAR. /odometry/filtered is the wheel-only EKF output (Odometry, 30 Hz, frame `odom`).
+# The speed goes to /cmd_vel: twist_mux (priority 50) forwards it to /diff_cont/cmd_vel_unstamped (plain Twist),
+# and the joystick on /cmd_vel_joy (priority 100) overrides it.
+pid_path_tracker:
+  ros__parameters:
+    pose_topic: /odometry/filtered
+    pose_type: Odometry
+    cmd_topic: /cmd_vel
+    cmd_stamped: false
+pid_tuner:
+  ros__parameters:
+    pose_topic: /odometry/filtered
+    pose_type: Odometry
+    cmd_topic: /cmd_vel
+    cmd_stamped: false
