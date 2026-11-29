@@ -20,8 +20,13 @@ Parameters (all optional; set with `-p name:=value`):
                                    config.yaml, 0 = off (follow the corners as given)
     v_ref         0.0              cruise speed override in m/s (0 = use config.yaml). Use a low value for first tests
     dry_run       false            compute and log commands but publish ZERO speed (safe check of the whole chain)
+    log_file      ""               where to save the trajectory of the run (csv; the reference path goes to <name>_path.csv).
+                                   Empty = outputs/run_<date>_<time>.csv, "off" = do not save. Plot it with tools/plot_run.py
     pose_timeout  0.3              s without a new pose before the robot is stopped
     config_file   ""               other config yaml (default: the project's config.yaml)
+
+For live viewers (Foxglove, RViz) it also publishes the path it follows on /pid/path (nav_msgs/Path, latched, frame of the
+pose) and the point it is aiming at on /pid/target (geometry_msgs/PointStamped, every control step).
 
 Safety behaviour: zero speed is published when the pose is stale, when the goal is reached, when
 max_time (config sim.max_time) is exceeded, and on shutdown (Ctrl+C).
@@ -30,14 +35,18 @@ import importlib
 import math
 import pathlib
 import sys
+import time
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))     # project root -> `common`, `controllers`
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))     # project root -> `common`, `controllers`
 
 import numpy as np
 import rclpy
-from geometry_msgs.msg import Twist, TwistStamped
+from rcl_interfaces.msg import ParameterDescriptor
+from geometry_msgs.msg import PointStamped, PoseStamped, Twist, TwistStamped
+from nav_msgs.msg import Path as PathMsg
 from rclpy.node import Node
-from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 from common.config import load_config
 from common.paths import make_path, path_from_file, translate_path
@@ -56,6 +65,8 @@ class PIDNode(Node):
         self.pose_timeout, self.dry_run = p("pose_timeout", 0.3), p("dry_run", False)
         v_ref, config_file = p("v_ref", 0.0), p("config_file", "")
         corner_radius = p("corner_radius", -1.0)
+        # dynamic typing: ROS reads `-p log_file:=off` as the boolean False, so accept text and booleans
+        log_file = self.declare_parameter("log_file", "", ParameterDescriptor(dynamic_typing=True)).value
 
         if self.pose_type not in POSE_MSG_TYPES:
             raise ValueError(f"pose_type must be one of {list(POSE_MSG_TYPES)}, got {self.pose_type!r}")
@@ -80,6 +91,18 @@ class PIDNode(Node):
         qos = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, history=HistoryPolicy.KEEP_LAST, depth=1)
         self.create_subscription(msg_type, pose_topic, self._on_pose, qos)
         self.cmd_pub = self.create_publisher(TwistStamped if self.cmd_stamped else Twist, cmd_topic, 10)
+        latched = QoSProfile(reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL,
+                             history=HistoryPolicy.KEEP_LAST, depth=1)      # late subscribers still get the path
+        self.path_pub = self.create_publisher(PathMsg, "/pid/path", latched)
+        self.target_pub = self.create_publisher(PointStamped, "/pid/target", 10)
+        self.frame_id = "odom"        # replaced by the frame name in the pose messages; a label only, the path is in the pose's own frame
+        self.rows, self.path_used, self.log_saved = [], None, False
+        if log_file is False or str(log_file).lower() in ("off", "none", "false"):
+            self.log_path = None
+        else:
+            self.log_path = pathlib.Path(log_file) if isinstance(log_file, str) and log_file else ROOT / "outputs" / time.strftime("run_%Y%m%d_%H%M%S.csv")
+            if not self.log_path.is_absolute():
+                self.log_path = ROOT / self.log_path
 
         self.pose = None            # latest [x, y, theta]
         self.last_pose_time = None
@@ -105,6 +128,9 @@ class PIDNode(Node):
             return
         self.pose = np.array(pose)
         self.last_pose_time = self.get_clock().now()
+        header = getattr(msg, "header", None)
+        if header is not None and header.frame_id:
+            self.frame_id = header.frame_id
 
     # ---- output ------------------------------------------------------------------------
     def _publish(self, v, w):
@@ -134,10 +160,35 @@ class PIDNode(Node):
                     f"robot is {d0:.2f} m from the path start: is the path in the same frame as the pose? "
                     "(use path_frame:=robot_start to start the path where the robot is)")
         self.ctrl.reset(path, self.dt)
+        self.path_used = path
+        self._publish_path(path)
         self.t0 = self.get_clock().now()
         self.get_logger().info(
             f"run started: pose=({pose[0]:.2f}, {pose[1]:.2f}, {pose[2]:.2f} rad), path {path.length:.2f} m, "
             f"from ({path.xy[0][0]:.2f}, {path.xy[0][1]:.2f}) to ({path.end[0]:.2f}, {path.end[1]:.2f})")
+
+    def _publish_path(self, path):
+        msg = PathMsg()
+        msg.header.stamp, msg.header.frame_id = self.get_clock().now().to_msg(), self.frame_id
+        pts = list(path.xy[::5]) + [path.xy[-1]]                             # one pose every 5 cm is plenty for a viewer
+        for x, y in pts:
+            ps = PoseStamped()
+            ps.header = msg.header
+            ps.pose.position.x, ps.pose.position.y, ps.pose.orientation.w = float(x), float(y), 1.0
+            msg.poses.append(ps)
+        self.path_pub.publish(msg)
+
+    def save_log(self):
+        """Write the trajectory (and the reference path next to it) once, at the end of the run."""
+        if self.log_saved or self.log_path is None or not self.rows or self.path_used is None:
+            return
+        self.log_saved = True
+        self.log_path.parent.mkdir(parents=True, exist_ok=True)
+        cols = "t,x,y,th,v_cmd,w_cmd,heading_err,target_x,target_y,cte"
+        np.savetxt(self.log_path, np.array(self.rows), delimiter=",", header=cols, comments="", fmt="%.5f")
+        path_file = self.log_path.with_name(self.log_path.stem + "_path.csv")
+        np.savetxt(path_file, self.path_used.xy, delimiter=",", header="x,y", comments="", fmt="%.5f")
+        self.get_logger().info(f"trajectory saved to {self.log_path} (path: {path_file.name}); plot it with tools/plot_run.py")
 
     def _tick(self):
         if self.finished:
@@ -171,6 +222,13 @@ class PIDNode(Node):
             self.finished = True
             return
         d = self.ctrl.debug or {}
+        tgt = d.get("target", (float("nan"), float("nan")))
+        self.rows.append([t, *self.pose, v, w, d.get("heading_err", float("nan")), tgt[0], tgt[1],
+                          self.ctrl.path.cross_track(self.pose[:2])])
+        pt = PointStamped()
+        pt.header.stamp, pt.header.frame_id = now.to_msg(), self.frame_id
+        pt.point.x, pt.point.y = float(tgt[0]), float(tgt[1])
+        self.target_pub.publish(pt)
         self.get_logger().info(
             f"t={t:5.1f}  pose=({self.pose[0]:.2f}, {self.pose[1]:.2f}, {self.pose[2]:+.2f})  "
             f"heading_err={d.get('heading_err', float('nan')):+.2f}  cmd v={v:.3f} w={w:+.3f}",
@@ -191,6 +249,7 @@ def main():
         pass
     finally:
         node.stop()
+        node.save_log()
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()

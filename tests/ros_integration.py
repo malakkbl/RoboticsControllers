@@ -21,8 +21,10 @@ import time
 
 import rclpy
 import yaml
-from geometry_msgs.msg import PoseStamped, Twist
+from geometry_msgs.msg import PointStamped, PoseStamped, Twist
+from nav_msgs.msg import Path as PathMsg
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -36,6 +38,11 @@ class Recorder(Node):
     def __init__(self):
         super().__init__("recorder")
         self.cmds, self.poses = [], []                        # (time, v, w) / (time, x, y)
+        self.paths, self.targets = [], []                     # /pid/path messages, /pid/target messages
+        latched = QoSProfile(reliability=ReliabilityPolicy.RELIABLE, durability=DurabilityPolicy.TRANSIENT_LOCAL,
+                             history=HistoryPolicy.KEEP_LAST, depth=1)
+        self.create_subscription(PathMsg, "/pid/path", self.paths.append, latched)
+        self.create_subscription(PointStamped, "/pid/target", self.targets.append, 10)
         self.create_subscription(Twist, "/cmd_vel", lambda m: self.cmds.append((time.monotonic(), m.linear.x, m.angular.z)), 10)
         self.create_subscription(PoseStamped, "/robot_pose",
                                  lambda m: self.poses.append((time.monotonic(), m.pose.position.x, m.pose.position.y)), 10)
@@ -68,7 +75,9 @@ def tail(path, n=12):
 
 
 def scenario(rec, name, fake_params, node_params, seconds, until_node_exit=False, script="pid_node.py"):
-    rec.cmds.clear(); rec.poses.clear()
+    rec.cmds.clear(); rec.poses.clear(); rec.paths.clear(); rec.targets.clear()
+    if script == "pid_node.py" and not any(q.startswith("log_file") for q in node_params):
+        node_params = [*node_params, "log_file:=off"]                       # do not write run files into outputs/ during tests
     fake = start("fake_robot.py", *fake_params, log=f"/tmp/{name}_fake.log")
     time.sleep(1.5)                                                         # let the fake robot start publishing
     node = start(script, *node_params, log=f"/tmp/{name}_node.log")
@@ -95,7 +104,8 @@ def main():
     failures = []
 
     print("A: normal run to the goal")
-    r = scenario(rec, "A", ["start_pose:=[0.0, 0.1, 0.0]"], ["path_file:=" + str(ROOT / "paths/line_1m.csv")], 60, until_node_exit=True)
+    r = scenario(rec, "A", ["start_pose:=[0.0, 0.1, 0.0]"], ["path_file:=" + str(ROOT / "paths/line_1m.csv"), "log_file:=/tmp/A_run.csv"],
+                 60, until_node_exit=True)
     nz = [(v, w) for _, v, w in rec.cmds]
     end_err = math.hypot(rec.poses[-1][1] - 1.0, rec.poses[-1][2] - 0.0) if rec.poses else 9
     check(r["exited"] and r["code"] == 0, "node reached the goal and exited cleanly", failures, r["node_log"])
@@ -104,6 +114,17 @@ def main():
           f"commands within limits (max v {max((abs(v) for v, _ in nz), default=0):.3f}, max w {max((abs(w) for _, w in nz), default=0):.3f})", failures)
     check(any(v > 0.05 for v, _ in nz), "it actually drove (commanded v > 0.05 m/s at some point)", failures)
     check(nz[-1] == (0.0, 0.0), "last command is zero speed", failures)
+    run_csv, path_csv = pathlib.Path("/tmp/A_run.csv"), pathlib.Path("/tmp/A_run_path.csv")
+    rows = run_csv.read_text().splitlines() if run_csv.exists() else []
+    check(bool(rows) and rows[0] == "t,x,y,th,v_cmd,w_cmd,heading_err,target_x,target_y,cte" and len(rows) > 100,
+          f"trajectory file saved with the expected columns ({max(len(rows) - 1, 0)} rows)", failures, r["node_log"])
+    prow = path_csv.read_text().splitlines() if path_csv.exists() else []
+    check(len(prow) > 50 and prow[0] == "x,y" and abs(float(prow[1].split(",")[0])) < 1e-3 and abs(float(prow[-1].split(",")[0]) - 1.0) < 1e-3,
+          f"reference path file saved, from x=0 to x=1 ({max(len(prow) - 1, 0)} points)", failures, r["node_log"])
+    check(len(rec.paths) >= 1 and rec.paths[0].header.frame_id == "map" and len(rec.paths[0].poses) >= 10
+          and abs(rec.paths[0].poses[-1].pose.position.x - 1.0) < 1e-3,
+          "path published on /pid/path (latched, frame of the pose, ends at x=1)", failures)
+    check(len(rec.targets) > 50, f"aim point published on /pid/target ({len(rec.targets)} messages)", failures)
 
     print("B: pose stops arriving after 4 s")
     r = scenario(rec, "B", ["start_pose:=[0.0, 0.0, 0.0]", "drop_pose_after:=4.0"],
