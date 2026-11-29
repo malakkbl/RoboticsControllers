@@ -224,18 +224,18 @@ Sharp corners are replaced by circular arcs before the controller sees the path 
 ### Tuning the gains (online, lap by lap)
 The robot drives the shapes in `tuning.paths` (circle, square, figure-8; edit them in `config.yaml` to fit your space) again and again with different `kp` / `kd` (`ki` can be added in `tuning.tune`). After each round it is scored on tracking error and steering jitter, and the next gains are chosen by a simple hill climb (change one gain, keep it only if it is clearly better, otherwise undo it). At the end the start gains and the best gains are measured once more, and the best are only reported if they still win.
 
-Run it in terminal 3 (Run 1 to 5 done, robot on the floor with 1.5 m x 1.5 m free). Open the live picture (Run 8) to watch it.
+Run it in terminal 3 (Run 1 to 5 done, the robot on the floor at the centre of a clear area of about 2 m x 2 m, facing the way the shapes should go, odometry reset as in Run 7). Open the live picture (Run 8) to watch it: it shows every shape as it is driven, titled with the evaluation number and the gains being tried, and the short trips back to the start.
 ```bash
 # 1. the plan: shapes, gains, bounds, time needed. The robot does NOT move.
 python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml -p plan_only:=true
 # 2. a short first try (watch it, be ready to stop it)
 python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml -p v_ref:=0.15 -p max_evals:=4
-# 3. the real tuning (about 25 minutes, often fewer)
+# 3. the real tuning (up to about 30 minutes at v_ref 0.15, often fewer; the plan of step 1 prints the estimate)
 python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml -p v_ref:=0.15
 ```
 At the end it prints, and saves under `outputs/tuning_<date>_<time>.yaml` (on the Pi, in `~/malak_pid/outputs/`), the line to paste under `controllers.pid` in `config.yaml`, for example `heading: {kp: 1.25, ki: 0, kd: 0}`. Copy the file to the Mac as in Run 10, and update `config.yaml` there (then Run 1 again).
 
-- **Space:** each shape starts where the robot is (shifted there, not rotated), so you never reposition it; all three shapes are closed loops, so it ends close to where it started.
+- **Space and the trips back to the start:** each shape starts where the robot is (shifted there, not rotated). The robot always stops a few cm short of the end of a path, in the same direction every time, so left alone it creeps away (about 9 cm per evaluation in the simulator: 2 m over a full tuning). The node therefore remembers the position where the tuning started and, whenever the robot is more than `tuning.home_tolerance` (10 cm) away from it, drives it back in a straight line before the next shape (starting gains, not scored). Relative to the start, with the robot facing +x, the three shapes cover about 0.5 m behind to 0.8 m ahead and 0.25 m to the right to 0.8 m to the left; a clear 2 m x 2 m area around the start leaves a margin. If it cannot get back, the tuning stops.
 - **Safety:** the gains never leave `tuning.bounds`. A shape is stopped at once if the robot is more than `tuning.abort_cte` (40 cm) from the path, takes too long, or loses the pose. If the starting gains fail on the very first evaluation it stops immediately (the frame, the space or the speed is wrong, not the gains). It also stops after 3 failed evaluations in a row, if the pose is lost for 2 s, or on Ctrl+C, and then saves the best gains found so far (or the starting gains if nothing beat them).
 - **What "better" means** is set by `tuning.weights`: cost = `cte_cm` x (RMS distance to the path in cm) + `effort` x (steering jitter). A bigger `effort` prefers calm steering over tight tracking. This is a judgement call, so check the result by watching the robot, not only the number.
 - **Odometry caveat:** the tuning scores the robot against its own wheel odometry. Wheel slip or a wrong wheel size makes that differ from the floor, so the absolute numbers are not floor truth.
@@ -250,7 +250,7 @@ At the end it prints, and saves under `outputs/tuning_<date>_<time>.yaml` (on th
 | `ros/pid_node.py` | the ROS 2 node: pose in, speed command out, 30 Hz; `dry_run`, run log (`outputs/run_*.csv`), live stream (`outputs/live.csv`), topics `/pid/path` and `/pid/target`. All its `-p` options are listed in its header. |
 | `ros/cc_robot_params.yaml` | the settings for this robot: pose from `/odometry/filtered` (`Odometry`), commands to `/cmd_vel`. Use with `--params-file`. |
 | `ros/env.sh` | the environment for every terminal (Humble, CycloneDDS, domain 0): `source ros/env.sh` |
-| `ros/tune_node.py`, `common/tuning.py`, `tools/tune_sim.py` | the online gain tuning, and the same in the simulator |
+| `ros/tune_node.py`, `common/tuning.py`, `tools/tune_sim.py` | the online gain tuning (with trips back to the start, and a live stream for `tools/live_plot.py`), the search and scoring it uses, and the same procedure in the simulator |
 | `tools/live_plot.py` | the live picture on the Mac (Run 8) |
 | `tools/plot_run.py` | plots a saved run on the Mac (Run 10) |
 | `common/paths.py` | paths from presets or files (CSV or YAML), corner rounding |

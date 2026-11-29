@@ -78,7 +78,7 @@ def scenario(rec, name, fake_params, node_params, seconds, until_node_exit=False
     rec.cmds.clear(); rec.poses.clear(); rec.paths.clear(); rec.targets.clear()
     if script == "pid_node.py" and not any(q.startswith("log_file") for q in node_params):
         node_params = [*node_params, "log_file:=off"]                       # do not write run files into outputs/ during tests
-    if script == "pid_node.py" and not any(q.startswith("live_file") for q in node_params):
+    if not any(q.startswith("live_file") for q in node_params):             # neither node: no stream into outputs/ during tests
         node_params = [*node_params, "live_file:=off"]
     fake = start("fake_robot.py", *fake_params, log=f"/tmp/{name}_fake.log")
     time.sleep(1.5)                                                         # let the fake robot start publishing
@@ -161,7 +161,7 @@ def main():
 
     print("D: tuning on a tiny shape")
     res = tmp / "D.yaml"
-    r = scenario(rec, "D", ["start_pose:=[0.0, 0.0, 0.0]"], [f"config_file:={tfile}", f"result_file:={res}"], 150,
+    r = scenario(rec, "D", ["start_pose:=[0.0, 0.0, 0.0]"], [f"config_file:={tfile}", f"result_file:={res}", "live_file:=/tmp/D_live.csv"], 200,
                  until_node_exit=True, script="tune_node.py")
     nz = [(v, w) for _, v, w in rec.cmds]
     check(r["exited"] and r["code"] == 0, "tuning node finished by itself and exited cleanly", failures, r["node_log"])
@@ -172,8 +172,16 @@ def main():
           f"history ({len(out.get('history', []))} evaluations) and config snippet saved", failures)
     check(bool(nz) and max(abs(v) for v, _ in nz) <= V_MAX + 1e-9 and max(abs(w) for _, w in nz) <= W_MAX + 1e-9,
           "commands within limits during tuning", failures)
-    check(rec.poses and math.hypot(rec.poses[-1][1] - rec.poses[0][1], rec.poses[-1][2] - rec.poses[0][2]) > 0.5,
-          "the robot really drove the shapes", failures)
+    check(rec.poses and math.hypot(rec.poses[-1][1] - rec.poses[0][1], rec.poses[-1][2] - rec.poses[0][2]) > 0.3
+          or max((x for _, x, _ in rec.poses), default=0) > 0.4, "the robot really drove the shapes", failures)
+    n_eval = len(out.get("history", []))
+    furthest = max((math.hypot(x, y) for _, x, y in rec.poses), default=9)
+    check(furthest < 0.8, f"the robot did not creep away: furthest {furthest:.2f} m from the start "
+          f"(a 0.5 m line repeated {n_eval} times would reach about {0.5 * n_eval:.1f} m without the return trips)", failures, r["node_log"])
+    check("returning to the start position" in pathlib.Path(r["node_log"]).read_text(), "it drove back to the start position between shapes", failures, r["node_log"])
+    dlive = pathlib.Path("/tmp/D_live.csv").read_text().splitlines() if pathlib.Path("/tmp/D_live.csv").exists() else []
+    check(bool(dlive) and dlive[0].startswith("RUN,") and any(l.startswith("P,") for l in dlive) and any(l.startswith("T,") for l in dlive),
+          f"live stream written by the tuning node (last picture: {dlive[0] if dlive else 'none'})", failures)
     check(nz[-1] == (0.0, 0.0), "last command is zero speed", failures)
 
     print("E: the starting gains fail on the first evaluation")

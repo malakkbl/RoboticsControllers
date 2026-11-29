@@ -10,13 +10,18 @@ next. At the end it prints and saves the best gains: paste them into config.yaml
     python3 ros/tune_node.py                                             # 3. the real tuning
 
 Every shape starts where the robot is (the shape is shifted there, not rotated), so you do not have to put the robot
-back: just leave about 1.5 m x 1.5 m free around it (the shapes are ~1 m wide; the robot drifts a little between them).
+back. The robot always stops a few cm short of the end of a path, in the same direction every time, so left alone it
+would creep across the room. Therefore the node remembers where the robot started and, whenever it has drifted more
+than `tuning.home_tolerance` (10 cm) away, drives it back in a straight line (with the starting gains, not scored)
+before the next shape. Leave about 1.5 m x 1.5 m free around the starting position.
 
 Parameters (`-p name:=value`):
     plan_only     false            print the plan (shapes, gains, time needed) and exit without moving
     v_ref         0.0              cruise speed override in m/s (0 = config.yaml). Low speed = safer, but slower
     max_evals     0                override tuning.max_evals (0 = config.yaml)
     shapes        ""               comma-separated subset of tuning.paths to drive, e.g. "circle,square" (empty = all)
+    live_file     ""               stream for tools/live_plot.py: every shape (and every return trip) is drawn there as it is driven.
+                                   Empty = outputs/live.csv, "off" = do not write it
     result_file   ""               where to save the result (empty = outputs/tuning_<date>_<time>.yaml)
     pose_topic    /robot_pose      \\
     pose_type     PoseStamped       |  same meaning as in ros/pid_node.py
@@ -43,11 +48,12 @@ sys.path.insert(0, str(ROOT))
 import numpy as np
 import rclpy
 from geometry_msgs.msg import Twist, TwistStamped
+from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 from common.config import load_config
-from common.paths import make_path, translate_path
+from common.paths import goal_path, make_path, translate_path
 from common.pose_utils import POSE_MSG_TYPES, extract_pose
 from common.tuning import GainTuner, config_snippet, get_gains, save_result, trial_cost, trial_metrics, with_gains
 from controllers.pid import PIDPathTracker
@@ -62,6 +68,7 @@ class TuneNode(Node):
         self.plan_only, self.pose_timeout = p("plan_only", False), p("pose_timeout", 0.3)
         v_ref, max_evals, shapes = p("v_ref", 0.0), p("max_evals", 0), p("shapes", "")
         result_file, corner_radius, config_file = p("result_file", ""), p("corner_radius", -1.0), p("config_file", "")
+        live_file = self.declare_parameter("live_file", "", ParameterDescriptor(dynamic_typing=True)).value   # `off` reads as False
         if self.pose_type not in POSE_MSG_TYPES:
             raise ValueError(f"pose_type must be one of {list(POSE_MSG_TYPES)}, got {self.pose_type!r}")
 
@@ -79,6 +86,12 @@ class TuneNode(Node):
         self.start_gains = get_gains(self.cfg)
         self.tuner = GainTuner(self.start_gains, self.tc["bounds"], self.tc["tune"], self.tc["step"], self.tc["min_step"],
                                self.tc["min_improve"], int(max_evals) or int(self.tc["max_evals"]))
+        self.home_tol = max(float(self.tc.get("home_tolerance", 0.10)), 0.06)   # must stay above the 5 cm goal tolerance
+        self.live, self.live_path = None, None
+        if not (live_file is False or str(live_file).lower() in ("off", "none", "false")):
+            self.live_path = pathlib.Path(live_file) if isinstance(live_file, str) and live_file else ROOT / "outputs" / "live.csv"
+            if not self.live_path.is_absolute():
+                self.live_path = ROOT / self.live_path
         self.result_file = pathlib.Path(result_file) if result_file else ROOT / "outputs" / time.strftime("tuning_%Y%m%d_%H%M%S.yaml")
         if not self.result_file.is_absolute():
             self.result_file = ROOT / self.result_file
@@ -90,6 +103,7 @@ class TuneNode(Node):
             f"      shapes: {', '.join(f'{n} ({s.length:.1f} m)' for n, s in self.shapes.items())} at v_ref={self.v_ref} m/s, corner radius {radius} m\n"
             f"      up to {n_eval} evaluations of about {per_eval:.0f} s each = up to {n_eval * per_eval / 60:.0f} min (often fewer)\n"
             f"      abort a shape if > {100 * self.tc['abort_cte']:.0f} cm from the path; stop after {self.tc['max_failures']} failed evaluations in a row\n"
+            f"      drives back to the starting position whenever it is more than {100 * self.home_tol:.0f} cm away from it\n"
             f"      result file: {self.result_file}")
         self.finished = self.plan_only
         self.state = "DONE" if self.plan_only else "WAIT"
@@ -105,6 +119,7 @@ class TuneNode(Node):
         self.cand, self.shape_i, self.round_costs, self.round_info = None, 0, [], []
         self.fails, self.n_eval, self.settle_until = 0, 0, 0.0
         self.ctrl = self.path = None
+        self.home, self.returning, self.just_returned = None, False, False
         self.create_timer(self.dt, self._tick)
 
     # ---- helpers -----------------------------------------------------------------------
@@ -154,7 +169,8 @@ class TuneNode(Node):
         self.stale_since = None
         if self.state == "WAIT":
             self.state, self.settle_until = "SETTLE", now + self.tc["settle_s"]
-            self.get_logger().info("pose received: tuning starts")
+            self.home = self.pose[:2].copy()
+            self.get_logger().info(f"pose received: tuning starts; start position ({self.home[0]:.2f}, {self.home[1]:.2f})")
         elif self.state == "SETTLE":
             self._publish(0.0, 0.0)
             if now >= self.settle_until:
@@ -162,7 +178,53 @@ class TuneNode(Node):
         elif self.state == "RUN":
             self._trial_step(now)
 
+    def _live_open(self, label, path):
+        """Start a new picture for tools/live_plot.py: `RUN,<label>`, `P,x,y` for the path, later one `T,...` line per step."""
+        if self.live_path is None:
+            return
+        try:
+            self._live_close()
+            self.live_path.parent.mkdir(parents=True, exist_ok=True)
+            self.live = open(self.live_path, "w", buffering=1)
+            self.live.write(f"RUN,{label.replace(',', ';')}\n")
+            for x, y in list(path.xy[::5]) + [path.xy[-1]]:
+                self.live.write(f"P,{x:.4f},{y:.4f}\n")
+        except OSError as e:
+            self.get_logger().warn(f"cannot write the live file {self.live_path}: {e}")
+            self.live = None
+
+    def _live_row(self, row):
+        if self.live is not None:
+            try:
+                self.live.write("T," + ",".join(f"{v:.4f}" for v in row) + "\n")
+            except OSError:
+                self.live = None
+
+    def _live_close(self):
+        if self.live is not None:
+            self.live.close()
+            self.live = None
+
+    def _start_return(self, now, dist):
+        """Drive back to where the tuning started: a straight line, starting gains, not scored."""
+        self.path = goal_path(self.pose[:2], self.home)
+        self.ctrl = PIDPathTracker(with_gains(self.cfg, self.start_gains, self.v_ref))
+        self.ctrl.reset(self.path, self.dt)
+        self.t0, self.log = now, {"t": [], "cte": [], "w": []}
+        self.trial_max = 3.0 * dist / self.v_ref + 10.0
+        self.returning, self.state = True, "RUN"
+        self._live_open("returning to the start position", self.path)
+        self.get_logger().info(f"  returning to the start position ({100 * dist:.0f} cm away)")
+
     def _start_trial(self, now):
+        dist_home = float(np.hypot(*(self.pose[:2] - self.home)))
+        if dist_home > self.home_tol:
+            if self.just_returned:                                           # we just drove back and are still far away
+                self._finish("could not return to the starting position")
+                return
+            self._start_return(now, dist_home)
+            return
+        self.just_returned = False
         if self.cand is None:                                                # begin a new evaluation
             self.cand = self.tuner.ask()
             if self.cand is None:
@@ -177,6 +239,7 @@ class TuneNode(Node):
         self.t0, self.log = now, {"t": [], "cte": [], "w": []}
         self.trial_max = 3.0 * self.path.length / self.v_ref + 10.0
         self.state = "RUN"
+        self._live_open(f"tuning evaluation {self.n_eval + 1}: {name} (kp {self.cand['kp']:.2f} kd {self.cand['kd']:.2f})", self.path)
         self.get_logger().info(f"  shape {self.shape_i + 1}/{len(self.names)}: {name}")
 
     def _trial_step(self, now):
@@ -193,10 +256,21 @@ class TuneNode(Node):
             self._end_trial(now, None)
             return
         self.log["t"].append(t), self.log["cte"].append(cte), self.log["w"].append(w)
+        d = self.ctrl.debug or {}
+        tgt = d.get("target", (float("nan"), float("nan")))
+        self._live_row([t, *self.pose, v, w, d.get("heading_err", float("nan")), tgt[0], tgt[1], cte])
         self._publish(v, w)
 
     def _end_trial(self, now, failure):
         self._publish(0.0, 0.0)
+        if self.returning:                                                   # a return trip is not scored
+            self.returning = False
+            self.state, self.settle_until = "SETTLE", now + self.tc["settle_s"]
+            if failure is None:
+                self.just_returned = True
+            elif failure != "pose lost":                                     # (a lost pose is retried when it is back)
+                self._finish(f"could not return to the starting position ({failure})")
+            return
         name, tc = self.names[self.shape_i], self.tc
         if failure is None and len(self.log["t"]) < 5:
             failure = "run too short to score"
@@ -237,6 +311,7 @@ class TuneNode(Node):
         if self.state == "DONE":                                             # already finished (e.g. two causes at once)
             return
         self.stop()
+        self._live_close()
         self.state, self.finished = "DONE", True
         if reason is None:
             result = self.tuner.result

@@ -52,6 +52,8 @@ tuning:
   skip_s: 3.0                # s ignored at the start of each shape (the robot may need to turn towards it first)
   abort_cte: 0.4             # m. Further than this from the path = failed evaluation (the robot stops at once)
   settle_s: 2.0              # s the robot stands still between two shapes
+  home_tolerance: 0.10       # m. The robot always stops a few cm short of a path's end, so it creeps away from where it started;
+                             #    when it is further than this from its starting position it drives back (not scored). At least 0.06.
   fail_cost: 200.0           # cost given to a failed evaluation
   max_failures: 3            # consecutive failed evaluations before the whole tuning stops
   step: 0.5                  # first change tried on a gain = +-50 %, halved each time a full pass finds nothing better
