@@ -6,9 +6,10 @@ Same simulator, paths, metrics and config for every controller.
     common/                simulator (robot.py), paths, metrics, plotting, runner, Controller interface
     controllers/pid.py     1) classical PID path tracker      (done)
     controllers/symbolic.py  2) symbolic controller           (todo)
-    controllers/rl.py        3) reinforcement learning        (todo)
+    controllers/rl/          3) reinforcement learning        (environment done, training todo)
     notebooks/01_pid_controller.ipynb   experiments for the PID
     tests/run_all.py       quick regression on all preset paths
+    tests/check_rl_env.py  checks the RL environment (needs requirements-rl.txt)
 
 Setup: `pip install -r requirements.txt`, then `jupyter lab notebooks/` or `python tests/run_all.py`.
 

@@ -1,0 +1,9 @@
+# Training the RL controller, on the laptop only (the robot needs just requirements-robot.txt).
+#   python3.12 -m venv .venv && .venv/bin/pip install -r requirements-rl.txt
+numpy
+scipy
+pyyaml
+matplotlib
+gymnasium
+torch
+stable-baselines3

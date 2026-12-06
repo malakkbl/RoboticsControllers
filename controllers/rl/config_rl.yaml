@@ -1,0 +1,64 @@
+# Settings of the RL task. Robot limits, delay and pose noise come from the shared config.yaml.
+# (assumed) = a guess, to be measured on the real robot.
+
+robot_radius: 0.10          # m (assumed), same value as the symbolic controller
+decision_every: 3           # the policy decides every 3 control steps: 30 Hz / 3 = 10 Hz
+
+action:                     # the policy outputs 2 numbers in [-1, 1], scaled to these ranges
+  v_min: -0.08              # m/s, slow reverse, to get out of a dead end
+  v_max: 0.18               # m/s, same cruise speed as the PID, for a fair comparison
+
+targets:
+  checkpoint_tolerance: 0.10   # m. The final goal uses sim.goal_tolerance from config.yaml
+  ordered: true                # false = the order is free: we choose the shortest one (straight-line distances)
+
+scan:                       # distances to obstacles all around the robot
+  source: sensor            # sensor = measured by a LiDAR on the robot (obstacles unknown in advance)
+                            # map    = computed from a known map and the robot's own (drifting) pose
+  n_rays: 120               # rays cast
+  n_sectors: 24             # the policy sees the CLOSEST hit in each of these sectors
+  max_range: 2.0            # m
+  noise_std: 0.01           # m (assumed)
+  history: 5                # the policy also sees the scan from 5 decisions ago (0.5 s), to notice moving obstacles
+
+n_past_actions: 3           # needed because commands act late (cmd_delay_steps)
+
+reward:
+  progress: 5.0             # per metre gained towards the current target, along the route AROUND obstacles
+  checkpoint: 5.0
+  goal: 10.0
+  collision: -10.0          # also ends the episode
+  proximity: -0.5           # per decision, grows linearly from 0 at safe_distance to this value at contact
+  safe_distance: 0.08       # m, between the robot's edge and the nearest obstacle
+  smoothness: -0.05         # x (change of action)^2
+  time: -0.01               # per decision
+
+time_limit:                 # s, = base + route length / slow_speed
+  base: 15.0
+  slow_speed: 0.06
+
+map:
+  width: [1.8, 3.5]         # m, random arena size
+  height: [1.8, 3.5]
+  box_size: [0.15, 0.50]    # m, side of static boxes
+  mover_radius: [0.06, 0.12]  # m, moving obstacles are discs
+  mover_speed: [0.03, 0.10]   # m/s
+  margin: 0.05              # m, extra free space guaranteed on the route (beyond the robot radius)
+  min_separation: 0.5       # m, between start, checkpoints and goal
+
+# Curriculum: each level is harder. [a, b] = random integer from a to b.
+levels:
+  - {boxes: [0, 0], movers: [0, 0], checkpoints: [0, 0], randomize: false}
+  - {boxes: [1, 4], movers: [0, 0], checkpoints: [0, 1], randomize: false}
+  - {boxes: [3, 8], movers: [0, 0], checkpoints: [1, 3], randomize: false}
+  - {boxes: [3, 8], movers: [0, 2], checkpoints: [1, 4], randomize: false}
+  - {boxes: [0, 8], movers: [0, 2], checkpoints: [0, 4], randomize: true}
+
+# Robot differences, redrawn every episode when `randomize` is true (all assumed).
+randomization:
+  a_max: [0.3, 0.8]         # m/s^2
+  alpha_max: [1.5, 4.0]     # rad/s^2
+  cmd_delay_steps: [1, 5]   # control steps
+  w_bias: [-0.05, 0.05]     # rad/s
+  odom_scale: [-0.03, 0.03]   # relative error of the distance measured by the wheels
+  odom_yaw: [-0.03, 0.03]     # relative error of the rotation measured by the wheels
