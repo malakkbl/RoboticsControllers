@@ -20,6 +20,7 @@ Parameters (all optional; set with `-p name:=value`):
     dry_run       false            decide and log everything but publish ZERO speed (the robot does not move)
     pose_timeout  0.3              s without a new pose before the robot is stopped
     max_time      300.0            s, safety stop (the simulator needs about 70 s for the task)
+    calibration_file ""            step 4b gains. Empty = controllers/symbolic/calibration.yaml (if it exists), "off" = none
     log_file      ""               trajectory csv (grid frame). Empty = outputs/symbolic_<date>_<time>.csv, "off" = none
     live_file     ""               stream for tools/live_plot.py. Empty = outputs/live.csv, "off" = none
     config_file   ""               other config yaml (default: the project's config.yaml)
@@ -48,6 +49,20 @@ from common.pose_utils import POSE_MSG_TYPES, extract_pose
 from controllers.symbolic.hardware import SymbolicDriver
 
 
+def _calibration_path(value, log):
+    """'' -> controllers/symbolic/calibration.yaml if it exists, 'off' -> none, else that file (step 4b)."""
+    if value is False or str(value).lower() in ("off", "none", "false"):
+        return None
+    if isinstance(value, str) and value:
+        p = pathlib.Path(value)
+        return p if p.is_absolute() else ROOT / p
+    p = ROOT / "controllers" / "symbolic" / "calibration.yaml"
+    if not p.exists():
+        log.warn("no controllers/symbolic/calibration.yaml: commands are NOT calibrated")
+        return None
+    return p
+
+
 def _off(value):
     return value is False or str(value).lower() in ("off", "none", "false")
 
@@ -70,13 +85,16 @@ class SymbolicNode(Node):
         # dynamic typing: ROS reads `-p log_file:=off` as the boolean False, so accept text and booleans
         log_file = self.declare_parameter("log_file", "", ParameterDescriptor(dynamic_typing=True)).value
         live_file = self.declare_parameter("live_file", "", ParameterDescriptor(dynamic_typing=True)).value
+        cal_file = self.declare_parameter("calibration_file", "", ParameterDescriptor(dynamic_typing=True)).value
         if self.pose_type not in POSE_MSG_TYPES:
             raise ValueError(f"pose_type must be one of {list(POSE_MSG_TYPES)}, got {self.pose_type!r}")
 
         cfg = load_config(config_file or None)
         self.get_logger().info("loading the signs (a few minutes on the Pi if outputs/symbolic_cache/ is empty)...")
         t = time.time()
-        self.driver = SymbolicDriver(cfg, max_time=max_time, verbose=False)
+        cal_path = _calibration_path(cal_file, self.get_logger())
+        self.driver = SymbolicDriver(cfg, max_time=max_time, verbose=False, calibration_file=cal_path)
+        self.get_logger().info(f"command calibration: {cal_path or 'none'}")
         self.get_logger().info(f"signs ready in {time.time() - t:.1f} s")
         self.dt = self.driver.dt
 
@@ -138,7 +156,11 @@ class SymbolicNode(Node):
         started, n_rows = self.driver.t0 is not None, len(self.driver.rows)
         v, w, events = self.driver.tick(self.pose, age <= self.pose_timeout, now.nanoseconds * 1e-9)
         for e in events:
-            (self.get_logger().warn if ("WARNING" in e or "lost" in e.lower()) else self.get_logger().info)(e)
+            # two separate calls: rclpy refuses one call site that logs at two different levels
+            if "WARNING" in e or "lost" in e.lower():
+                self.get_logger().warn(e)
+            else:
+                self.get_logger().info(e)
         if age > self.pose_timeout:
             self.get_logger().warn(f"pose is stale ({age:.2f} s old): publishing zero speed", throttle_duration_sec=1.0)
         if not started and self.driver.t0 is not None:

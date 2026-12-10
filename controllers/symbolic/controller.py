@@ -43,7 +43,10 @@ def task_path(world):
 
 
 class SymbolicController(Controller):
-    def __init__(self, cfg=None, problem_path=None, use_cache=True, verbose=True):
+    def __init__(self, cfg=None, problem_path=None, use_cache=True, verbose=True, extra_settle_steps=0):
+        # [hardware step 4b] extra_settle_steps: control steps of extra standstill added at the end of every move,
+        # BEFORE the readings are taken (the real robot keeps turning a little after the command stops).
+        # The robot's motion is the same, so the model and the signs do not change. Default 0 = as in the simulator.
         cfg = cfg or load_config()
         self.world = GridWorld.from_yaml(problem_path)
         params = load_symbolic_params(cfg)
@@ -67,7 +70,7 @@ class SymbolicController(Controller):
                 np.savez_compressed(file, win=self.res["win"], command=self.res["command"].astype(np.int16),
                                     ring=self.res["ring"].astype(np.int16))
         self.runner = SequenceRunner(self.abst, self.aut, self.res)
-        self.n = len(self.abst.moves[0].vs)          # control steps per move
+        self.n = len(self.abst.moves[0].vs) + int(extra_settle_steps)   # control steps per move
         self.debug = {}
 
     # ---------------------------------------------------------------- Controller interface
@@ -101,7 +104,10 @@ class SymbolicController(Controller):
                 self.move_log.append((t, u, self.runner.mode))
                 self.debug = {"target": self.move.end(est)[:2], "mode": self.runner.mode}
             self.readings = []
-        v, w = (0.0, 0.0) if self.move is None else (self.move.vs[self.k], self.move.ws[self.k])
+        if self.move is None or self.k >= len(self.move.vs):     # no move, or the extra standstill
+            v, w = 0.0, 0.0
+        else:
+            v, w = self.move.vs[self.k], self.move.ws[self.k]
         if self.k >= self.n - self.abst.n_avg:       # ---- end of a move: robot is still, take readings
             self.readings.append(np.asarray(pose, float))
         self.mode_log.append(self.runner.mode)

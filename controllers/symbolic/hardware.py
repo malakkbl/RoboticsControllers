@@ -15,6 +15,7 @@ At every control step (30 times per second), the node calls  driver.tick(odom_po
 """
 import numpy as np
 
+from .calibration import Calibration
 from .controller import SymbolicController, task_path
 from .frames import odom_to_grid
 
@@ -22,12 +23,18 @@ SETTLE_STEPS = 15     # control steps (0.5 s) standing still after a pose dropou
 
 
 class SymbolicDriver:
-    def __init__(self, cfg, max_time=300.0, problem_path=None, verbose=True):
+    def __init__(self, cfg, max_time=300.0, problem_path=None, verbose=True, calibration_file=None):
+        """calibration_file: controllers/symbolic/calibration.yaml for the real robot (step 4b); None = no calibration."""
+        dt = 1.0 / cfg["robot"]["control_rate_hz"]
         self.ctrl = SymbolicController(cfg, problem_path=problem_path, verbose=verbose)
+        self.cal = Calibration.load(self.ctrl.abst.inputs, calibration_file) if calibration_file else None
+        if self.cal is not None:
+            self.ctrl.n += self.cal.settle_steps(dt)        # extra standstill before each measurement
+        self._p = None                                     # number of the move being driven
         self.world = self.ctrl.world
         self.start = np.array(self.world.start_pose, float)
         self.path = task_path(self.world)                  # start -> A -> B -> target, only for logs and plots
-        self.dt = 1.0 / cfg["robot"]["control_rate_hz"]
+        self.dt = dt
         self.max_time = float(max_time)
         self.t0 = None
         self.stale = False
@@ -91,8 +98,11 @@ class SymbolicDriver:
         if len(self.ctrl.move_log) > moves_before:
             self.n_decisions += 1
             _, u, _ = self.ctrl.move_log[-1]
+            self._p = self.ctrl.abst.inputs.index(u)
             events.append(f"move {self.n_decisions}: at ({grid[0]:.2f}, {grid[1]:.2f}, {grid[2]:+.2f}) "
                           f"{self.mode_name}, command v={u[0]:.1f} w={u[1]:+.1f}")
+        if self.cal is not None and self.ctrl.move is not None and self._p is not None:
+            v, w = self.cal.command(self._p, v, w)         # step 4b: what the motors need to really do the move
         tgt = (self.ctrl.debug or {}).get("target", (np.nan, np.nan))
         self.rows.append([tt, *grid, v, w, self.ctrl.runner.mode, tgt[0], tgt[1], *odom_pose])
         return float(v), float(w), events

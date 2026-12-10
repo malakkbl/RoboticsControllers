@@ -19,6 +19,7 @@ No ROS here, so it is tested on a laptop by tests/check_symbolic_hw3.py.
 import numpy as np
 
 from .abstraction import Abstraction, load_symbolic_params
+from .calibration import Calibration
 from .dynamics import wrap
 from .world import GridWorld
 
@@ -39,10 +40,14 @@ def default_order(inputs):
 
 
 class MoveChecker:
-    def __init__(self, cfg, moves=None, repeats=1, pause=PAUSE_S, problem_path=None):
+    def __init__(self, cfg, moves=None, repeats=1, pause=PAUSE_S, problem_path=None, calibration_file=None):
         world = GridWorld.from_yaml(problem_path)
         self.abst = Abstraction(world, load_symbolic_params(cfg), cfg)
         self.dt = self.abst.dt
+        # step 4b: the commands sent are calibrated exactly like in ros/symbolic_node.py
+        self.cal = (Calibration.load(self.abst.inputs, calibration_file) if calibration_file
+                    else Calibration.none(self.abst.inputs))
+        self.n_extra = self.cal.settle_steps(self.dt)
         self.W = self.abst.W                                       # disturbance [x, y, theta]
         order = default_order(self.abst.inputs) if moves is None else list(moves)
         self.plan = [p for _ in range(repeats) for p in order]
@@ -73,15 +78,20 @@ class MoveChecker:
                 self._buf.append(pose)
             if self._k >= self.n_pause:
                 self._start, self._buf, self._phase, self._k = self._avg(), [], "play", 0
+                if self.results:                           # did the previous move keep going after its reading?
+                    r = self.results[-1]
+                    r["drift"] = np.array([*(self._start[:2] - r["end"][:2]), wrap(self._start[2] - r["end"][2])])
                 v, w = self.abst.inputs[p]
                 events.append(f"move {self._i + 1}/{len(self.plan)}: v={v:.1f} w={w:+.1f} ...")
             return 0.0, 0.0, events
-        # play the profile; its last n_avg steps are zero: the robot is stopped, read the end pose
-        v, w = mv.vs[self._k], mv.ws[self._k]
-        if self._k >= len(mv.vs) - self.n_avg:
+        # play the profile (+ the extra standstill of the calibration); the last n_avg steps are zero: the robot is
+        # stopped, read the end pose
+        n = len(mv.vs) + self.n_extra
+        v, w = self.cal.command(p, mv.vs[self._k], mv.ws[self._k]) if self._k < len(mv.vs) else (0.0, 0.0)
+        if self._k >= n - self.n_avg:
             self._buf.append(pose)
         self._k += 1
-        if self._k == len(mv.vs):
+        if self._k == n:
             self._record(p, mv, self._avg(), events)
             self._buf, self._phase, self._k = [], "pause", 0
             self._i += 1
@@ -103,6 +113,7 @@ class MoveChecker:
         moved = bool(np.all(moved_real[big] >= 0.5 * moved_pred[big]))
         within = bool(np.all(np.abs(err) <= self.W))
         r = dict(move=p, v=self.abst.inputs[p][0], w=self.abst.inputs[p][1], start=s, end=end, pred=pred,
+                 gain_v=self.cal.gain_v[p], gain_w=self.cal.gain_w[p], drift=np.full(3, np.nan),
                  err=err, dist_pred=moved_pred[0], dist_real=moved_real[0], turn_pred=moved_pred[1],
                  turn_real=moved_real[1], moved=moved, within=within)
         self.results.append(r)
@@ -117,17 +128,20 @@ class MoveChecker:
         E = np.array([r["err"] for r in self.results])
         worst = np.abs(E).max(axis=0)
         stuck = [f"v={r['v']:.1f} w={r['w']:+.1f}" for r in self.results if not r["moved"]]
+        D = np.array([r["drift"] for r in self.results])
+        drift = np.nanmax(np.abs(D[:, 2])) if np.isfinite(D[:, 2]).any() else float("nan")
         outside = sum(not r["within"] for r in self.results)
-        lines = [f"SUMMARY of {len(self.results)} moves",
+        lines = [f"SUMMARY of {len(self.results)} moves (calibration: {self.cal.source})",
                  f"  step 3 (wheels): {'every move turned the wheels' if not stuck else 'NO/TOO LITTLE MOTION for ' + ', '.join(stuck)}",
                  f"  step 4 (margin): worst error ahead {100 * worst[0]:.1f} cm, left {100 * worst[1]:.1f} cm, "
                  f"turn {worst[2]:.3f} rad;  margin is ±{100 * self.W[0]:.1f} cm, ±{100 * self.W[1]:.1f} cm, "
-                 f"±{self.W[2]:.3f} rad  -> {outside} move(s) outside"]
+                 f"±{self.W[2]:.3f} rad  -> {outside} move(s) outside",
+                 f"  after the reading, the robot still turned at most {drift:.3f} rad (should be ~0)"]
         return "\n".join(lines)
 
     COLUMNS = ("move,v,w,start_x,start_y,start_th,end_x,end_y,end_th,pred_x,pred_y,pred_th,"
-               "err_ahead,err_left,err_turn,moved,within")
+               "err_ahead,err_left,err_turn,moved,within,gain_v,gain_w,drift_x,drift_y,drift_th")
 
     def rows(self):
-        return [[r["move"], r["v"], r["w"], *r["start"], *r["end"], *r["pred"], *r["err"], r["moved"], r["within"]]
-                for r in self.results]
+        return [[r["move"], r["v"], r["w"], *r["start"], *r["end"], *r["pred"], *r["err"], r["moved"], r["within"],
+                 r["gain_v"], r["gain_w"], *r["drift"]] for r in self.results]

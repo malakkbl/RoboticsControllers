@@ -12,7 +12,7 @@ symbolic:
   #v_levels and w_levels: the "menu" of commands the robot can choose from. Speeds are 0, 0.1 or 0.2 m/s. Turn rates are −0.8, −0.4, 0, 0.4 or 0.8 rad/s. That's 3 × 5 = 15 pairs. We drop "stand still" (0, 0), so 14 are left. They all stay under the robot limits in config.yaml (0.25 m/s and 1 rad/s).
   v_levels: [0.0, 0.1, 0.2]          # m/s, sampled linear speeds (<= robot.v_max) [v2: cruise speeds of a move]
   w_levels: [-0.8, -0.4, 0.0, 0.4, 0.8]  # rad/s, sampled turn rates (<= robot.w_max) [v2: cruise turn rates]
-  disturbance: [0.01, 0.01, 0.02]    # max error per step on [x (m), y (m), theta (rad)]  (assumed, tune in step 4)
+  disturbance: [0.01, 0.01, 0.04]    # max error per step on [x (m), y (m), theta (rad)]  (hardware step 4b: theta 0.02 -> 0.04, measured on the floor with calibration)
                                      # [v2: the simulator follows the moves exactly, so this is kept as a margin for the real robot]
   robot_radius: 0.10        # m, obstacles/walls/avoid regions are inflated by this (assumed, we need to measure robot)
   # measurement_error: [0.005, 0.005, 0.01]  # [v2] optional; default = 3 x noise std of config.yaml / sqrt(n_average)

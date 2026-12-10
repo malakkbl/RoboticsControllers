@@ -13,6 +13,7 @@ Parameters (set with `-p name:=value`):
     moves         ""      move numbers to play, e.g. "0,1" (empty = all 14, each turn followed by its mirror)
     repeats       1       how many times the list is played
     pause         1.0     s standing still before each move
+    calibration_file ""   step 4b gains. Empty = controllers/symbolic/calibration.yaml (if it exists), "off" = none
     pose_timeout  0.3     s without a new pose -> stop the check
     log_file      ""      results csv. Empty = outputs/move_check_<date>_<time>.csv, "off" = none
     config_file   ""      other config yaml
@@ -39,6 +40,20 @@ from common.pose_utils import POSE_MSG_TYPES, extract_pose
 from controllers.symbolic.move_check import MoveChecker
 
 
+def _calibration_path(value, log):
+    """'' -> controllers/symbolic/calibration.yaml if it exists, 'off' -> none, else that file (step 4b)."""
+    if value is False or str(value).lower() in ("off", "none", "false"):
+        return None
+    if isinstance(value, str) and value:
+        p = pathlib.Path(value)
+        return p if p.is_absolute() else ROOT / p
+    p = ROOT / "controllers" / "symbolic" / "calibration.yaml"
+    if not p.exists():
+        log.warn("no controllers/symbolic/calibration.yaml: commands are NOT calibrated")
+        return None
+    return p
+
+
 class MoveCheckNode(Node):
     def __init__(self):
         super().__init__("symbolic_move_check")
@@ -48,12 +63,15 @@ class MoveCheckNode(Node):
         moves, repeats, pause = str(p("moves", "")), int(p("repeats", 1)), float(p("pause", 1.0))
         self.pose_timeout, config_file = p("pose_timeout", 0.3), p("config_file", "")
         log_file = self.declare_parameter("log_file", "", ParameterDescriptor(dynamic_typing=True)).value
+        cal_file = self.declare_parameter("calibration_file", "", ParameterDescriptor(dynamic_typing=True)).value
         if self.pose_type not in POSE_MSG_TYPES:
             raise ValueError(f"pose_type must be one of {list(POSE_MSG_TYPES)}, got {self.pose_type!r}")
 
         cfg = load_config(config_file or None)
         order = [int(m) for m in moves.replace(" ", "").split(",") if m] or None
-        self.chk = MoveChecker(cfg, moves=order, repeats=repeats, pause=pause)
+        cal_path = _calibration_path(cal_file, self.get_logger())
+        self.chk = MoveChecker(cfg, moves=order, repeats=repeats, pause=pause, calibration_file=cal_path)
+        self.get_logger().info(f"command calibration: {cal_path or 'none'}")
         if log_file is False or str(log_file).lower() in ("off", "none", "false"):
             self.log_path = None
         else:
