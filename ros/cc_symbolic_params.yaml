@@ -1,0 +1,9 @@
+# Settings for the CC robot (the professor's robot) for ros/symbolic_node.py. Same choices as ros/cc_robot_params.yaml
+# (see the reasons there and in Hardware.md section 0): pose from the wheel-only EKF, speed to /cmd_vel (twist_mux).
+# Use:  python3 ros/symbolic_node.py --ros-args --params-file ros/cc_symbolic_params.yaml -p dry_run:=true
+symbolic_controller:
+  ros__parameters:
+    pose_topic: /odometry/filtered
+    pose_type: Odometry
+    cmd_topic: /cmd_vel
+    cmd_stamped: false
