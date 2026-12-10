@@ -7,3 +7,9 @@ symbolic_controller:
     pose_type: Odometry
     cmd_topic: /cmd_vel
     cmd_stamped: false
+symbolic_move_check:
+  ros__parameters:
+    pose_topic: /odometry/filtered
+    pose_type: Odometry
+    cmd_topic: /cmd_vel
+    cmd_stamped: false
