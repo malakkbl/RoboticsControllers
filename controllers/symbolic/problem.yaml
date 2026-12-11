@@ -34,5 +34,5 @@ start_pose: [0.16, 0.16, 0.1]     # [x, y, theta] in m, m, rad (in cell [0, 0], 
 # In LTL:  F(A & F(B & F target))  &  G !(C | obstacle | wall)
 # Not used in step 1; steps 2 and 3 read it.
 spec:
-  visit_in_order: [A, B, target]
+  visit_in_order: [B, A, target]
   always_avoid: [C]               # obstacles and walls are always avoided automatically
