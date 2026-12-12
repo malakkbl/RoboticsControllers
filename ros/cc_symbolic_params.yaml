@@ -7,9 +7,18 @@ symbolic_controller:
     pose_type: Odometry
     cmd_topic: /cmd_vel
     cmd_stamped: false
+    heading_scale: 0.955   # robot really turns 4.5 % less than the wheels say (LiDAR-measured 2026-12-12, ros/odom_check.py)
+    lidar_localize: true   # LiDAR position fix at every stop (common/lidar_localizer.py); needs window 2 WITH the LiDAR
+    lidar_yaw: -94.9       # deg, the LiDAR is mounted turned on the robot (measured: ros/scan_truth.py mode:=calib, 2026-12-12)
 symbolic_move_check:
   ros__parameters:
     pose_topic: /odometry/filtered
     pose_type: Odometry
     cmd_topic: /cmd_vel
     cmd_stamped: false
+    heading_scale: 0.955
+scan_truth:
+  ros__parameters:
+    pose_topic: /odometry/filtered
+    pose_type: Odometry
+    lidar_yaw: -94.9

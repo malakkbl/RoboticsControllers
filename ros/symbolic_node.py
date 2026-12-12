@@ -45,6 +45,9 @@ from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 from common.config import load_config
+from common.odom_correction import HeadingCorrection
+from common.lidar_localizer import LidarLocalizer
+from common.scan_rotation import scan_to_grid
 from common.pose_utils import POSE_MSG_TYPES, extract_pose
 from controllers.symbolic.hardware import SymbolicDriver
 
@@ -79,6 +82,13 @@ class SymbolicNode(Node):
         super().__init__("symbolic_controller")
         p = lambda name, default: self.declare_parameter(name, default).value
         pose_topic, self.pose_type = p("pose_topic", "/robot_pose"), p("pose_type", "PoseStamped")
+        # turn correction of the wheel odometry (common/odom_correction.py); 1.0 = none
+        self.heading_corr = HeadingCorrection(float(p("heading_scale", 1.0)))
+        # LiDAR position fix at every stop (common/lidar_localizer.py); lidar_yaw = how the LiDAR is turned on the robot
+        self.loc = LidarLocalizer(float(p("lidar_yaw", 0.0)), threaded=bool(p("lidar_threaded", True))) \
+            if bool(p("lidar_localize", False)) else None
+        scan_topic = str(p("scan_topic", "/scan"))
+        self.wait_map_since = None
         cmd_topic, self.cmd_stamped = p("cmd_topic", "/cmd_vel"), p("cmd_stamped", False)
         self.pose_timeout, self.dry_run = p("pose_timeout", 0.3), p("dry_run", False)
         max_time, config_file = p("max_time", 300.0), p("config_file", "")
@@ -102,6 +112,9 @@ class SymbolicNode(Node):
         msg_type = getattr(importlib.import_module(module), cls)
         qos = QoSProfile(reliability=ReliabilityPolicy.BEST_EFFORT, history=HistoryPolicy.KEEP_LAST, depth=1)
         self.create_subscription(msg_type, pose_topic, self._on_pose, qos)
+        if self.loc is not None:
+            from sensor_msgs.msg import LaserScan
+            self.create_subscription(LaserScan, scan_topic, self._on_scan, qos)
         self.cmd_pub = self.create_publisher(TwistStamped if self.cmd_stamped else Twist, cmd_topic, 10)
 
         self.log_path = None if _off(log_file) else _out_path(log_file, time.strftime("symbolic_%Y%m%d_%H%M%S.csv"))
@@ -126,8 +139,15 @@ class SymbolicNode(Node):
         if not all(math.isfinite(v) for v in pose):
             self.get_logger().warn("ignoring non-finite pose", throttle_duration_sec=2.0)
             return
-        self.pose = np.array(pose)
+        odom = self.heading_corr.update(pose)
         self.last_pose_time = self.get_clock().now()
+        if self.loc is not None:
+            odom = self.loc.pose(odom, self.last_pose_time.nanoseconds * 1e-9)
+        self.pose = np.array(odom)
+
+    def _on_scan(self, msg):
+        self.loc.scan(scan_to_grid(msg.ranges, msg.angle_min, msg.angle_increment, msg.range_min, msg.range_max),
+                      self.get_clock().now().nanoseconds * 1e-9)
 
     def _publish(self, v, w):
         if self.cmd_stamped:
@@ -152,6 +172,17 @@ class SymbolicNode(Node):
         if self.pose is None:
             self.get_logger().warn("waiting for the first pose on the pose topic...", throttle_duration_sec=2.0)
             return
+        if self.loc is not None:
+            for e in self.loc.take_events():
+                self.get_logger().info(e)
+            if not self.loc.ready and self.driver.t0 is None:          # first: a scan of the room on the start spot
+                self.wait_map_since = self.wait_map_since or now.nanoseconds * 1e-9
+                if now.nanoseconds * 1e-9 - self.wait_map_since < 5.0:
+                    self.get_logger().info("lidar: taking the start scan...", throttle_duration_sec=1.0)
+                    self._publish(0.0, 0.0)
+                    return
+                self.get_logger().warn("lidar: no start scan after 5 s (is the LiDAR on?): running on odometry only")
+                self.loc = None
         age = (now - self.last_pose_time).nanoseconds * 1e-9
         started, n_rows = self.driver.t0 is not None, len(self.driver.rows)
         v, w, events = self.driver.tick(self.pose, age <= self.pose_timeout, now.nanoseconds * 1e-9)
@@ -169,6 +200,8 @@ class SymbolicNode(Node):
             self._live_row(self.driver.rows[-1])
         if self.driver.finished:
             self.finished = True
+            if self.loc is not None:
+                self.get_logger().info(f"lidar: {self.loc.n_fix} fixes used, {self.loc.n_reject} rejected")
         self._publish(0.0, 0.0) if self.dry_run else self._publish(v, w)
 
     # ---- files --------------------------------------------------------------------------

@@ -1,19 +1,19 @@
 # Command calibration of the real robot (hardware step 4b), written by tools/calibrate_moves.py
-# on 2026-12-10 22:20 from: c1.csv, c2.csv, c3.csv
+# on 2026-12-12 01:23 from: h1.csv
 # Only what is SENT to the motors changes; the model and the signs do not.
 extra_settle_s: 0.30   # s of extra standstill before each measurement
 moves:   # gain = what is sent / what the model says (1.0 = unchanged)
-  - {v: 0.0, w: -0.8, gain_v: 1.000, gain_w: 1.139}
-  - {v: 0.0, w: -0.4, gain_v: 1.000, gain_w: 1.273}
-  - {v: 0.0, w: +0.4, gain_v: 1.000, gain_w: 1.250}
-  - {v: 0.0, w: +0.8, gain_v: 1.000, gain_w: 1.152}
-  - {v: 0.1, w: -0.8, gain_v: 1.047, gain_w: 1.019}
-  - {v: 0.1, w: -0.4, gain_v: 1.039, gain_w: 1.155}
-  - {v: 0.1, w: +0.0, gain_v: 1.065, gain_w: 1.000}
-  - {v: 0.1, w: +0.4, gain_v: 1.052, gain_w: 1.129}
-  - {v: 0.1, w: +0.8, gain_v: 1.071, gain_w: 1.050}
-  - {v: 0.2, w: -0.8, gain_v: 1.032, gain_w: 1.097}
-  - {v: 0.2, w: -0.4, gain_v: 1.042, gain_w: 1.193}
-  - {v: 0.2, w: +0.0, gain_v: 1.044, gain_w: 1.000}
-  - {v: 0.2, w: +0.4, gain_v: 1.035, gain_w: 1.076}
-  - {v: 0.2, w: +0.8, gain_v: 1.012, gain_w: 1.078}
+  - {v: 0.0, w: -0.8, gain_v: 1.000, gain_w: 1.203}
+  - {v: 0.0, w: -0.4, gain_v: 1.000, gain_w: 1.420}
+  - {v: 0.0, w: +0.4, gain_v: 1.000, gain_w: 1.389}
+  - {v: 0.0, w: +0.8, gain_v: 1.000, gain_w: 1.190}
+  - {v: 0.1, w: -0.8, gain_v: 1.064, gain_w: 1.076}
+  - {v: 0.1, w: -0.4, gain_v: 1.048, gain_w: 1.143}
+  - {v: 0.1, w: +0.0, gain_v: 1.066, gain_w: 1.000}
+  - {v: 0.1, w: +0.4, gain_v: 1.064, gain_w: 1.181}
+  - {v: 0.1, w: +0.8, gain_v: 1.068, gain_w: 1.079}
+  - {v: 0.2, w: -0.8, gain_v: 1.036, gain_w: 1.142}
+  - {v: 0.2, w: -0.4, gain_v: 1.015, gain_w: 1.172}
+  - {v: 0.2, w: +0.0, gain_v: 1.045, gain_w: 1.000}
+  - {v: 0.2, w: +0.4, gain_v: 1.048, gain_w: 1.190}
+  - {v: 0.2, w: +0.8, gain_v: 1.033, gain_w: 1.151}

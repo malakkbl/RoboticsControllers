@@ -36,6 +36,7 @@ from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 from common.config import load_config
+from common.odom_correction import HeadingCorrection
 from common.pose_utils import POSE_MSG_TYPES, extract_pose
 from controllers.symbolic.move_check import MoveChecker
 
@@ -59,6 +60,8 @@ class MoveCheckNode(Node):
         super().__init__("symbolic_move_check")
         p = lambda name, default: self.declare_parameter(name, default).value
         pose_topic, self.pose_type = p("pose_topic", "/robot_pose"), p("pose_type", "PoseStamped")
+        # turn correction of the wheel odometry (common/odom_correction.py); 1.0 = none
+        self.heading_corr = HeadingCorrection(float(p("heading_scale", 1.0)))
         cmd_topic, self.cmd_stamped = p("cmd_topic", "/cmd_vel"), p("cmd_stamped", False)
         moves, repeats, pause = str(p("moves", "")), int(p("repeats", 1)), float(p("pause", 1.0))
         self.pose_timeout, config_file = p("pose_timeout", 0.3), p("config_file", "")
@@ -98,7 +101,7 @@ class MoveCheckNode(Node):
             self.get_logger().error(f"cannot read pose message: {e}", throttle_duration_sec=2.0)
             return
         if all(math.isfinite(v) for v in pose):
-            self.pose, self.last_pose_time = np.array(pose), self.get_clock().now()
+            self.pose, self.last_pose_time = np.array(self.heading_corr.update(pose)), self.get_clock().now()
 
     def _publish(self, v, w):
         if self.cmd_stamped:
