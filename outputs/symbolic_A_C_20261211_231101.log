@@ -1,0 +1,32 @@
+[INFO] [1797027062.368653729] [symbolic_controller]: loading the signs (a few minutes on the Pi if outputs/symbolic_cache/ is empty)...
+[INFO] [1797027097.729095345] [symbolic_controller]: command calibration: /home/x/symbolic_windows/controllers/symbolic/calibration.yaml
+[INFO] [1797027097.733481688] [symbolic_controller]: signs ready in 35.4 s
+[INFO] [1797027097.881779451] [symbolic_controller]: symbolic node ready: pose=/odometry/filtered (Odometry) cmd=/cmd_vel rate=30 Hz, task A -> C -> target, grid start (0.16, 0.16, 0.10)
+[INFO] [1797027097.919594613] [symbolic_controller]: run started: grid pose (0.160, 0.160, 0.100), looking for go to A
+[INFO] [1797027098.219991668] [symbolic_controller]: move 1: at (0.16, 0.16, +0.10) go to A, command v=0.2 w=+0.4
+[INFO] [1797027100.017800120] [symbolic_controller]: move 2: at (0.29, 0.20, +0.50) go to A, command v=0.2 w=-0.4
+[INFO] [1797027101.820933707] [symbolic_controller]: move 3: at (0.43, 0.24, +0.09) go to A, command v=0.2 w=+0.0
+[INFO] [1797027103.619009284] [symbolic_controller]: move 4: at (0.57, 0.25, +0.05) go to A, command v=0.2 w=+0.0
+[INFO] [1797027105.421317924] [symbolic_controller]: move 5: at (0.71, 0.26, +0.03) go to A, command v=0.2 w=+0.0
+[INFO] [1797027107.218798387] [symbolic_controller]: move 6: at (0.85, 0.26, +0.00) go to A, command v=0.2 w=+0.0
+[INFO] [1797027109.020343413] [symbolic_controller]: move 7: at (0.99, 0.26, -0.02) go to A, command v=0.2 w=+0.4
+[INFO] [1797027110.821006161] [symbolic_controller]: move 8: at (1.13, 0.28, +0.35) go to A, command v=0.2 w=-0.4
+[INFO] [1797027112.617989508] [symbolic_controller]: move 9: at (1.27, 0.30, -0.06) go to A, command v=0.2 w=+0.0
+[INFO] [1797027114.417871716] [symbolic_controller]: move 10: at (1.41, 0.29, -0.10) go to A, command v=0.2 w=+0.0
+[INFO] [1797027116.218209107] [symbolic_controller]: move 11: at (1.56, 0.27, -0.11) go to A, command v=0.2 w=+0.4
+[INFO] [1797027118.020248881] [symbolic_controller]: move 12: at (1.69, 0.28, +0.25) go to A, command v=0.2 w=+0.0
+[INFO] [1797027119.819183419] [symbolic_controller]: move 13: at (1.83, 0.32, +0.25) go to A, command v=0.2 w=+0.8
+[INFO] [1797027121.620503801] [symbolic_controller]: reached A: now go to C
+[INFO] [1797027121.625199180] [symbolic_controller]: move 14: at (1.95, 0.39, +0.89) go to C, command v=0.2 w=+0.4
+[INFO] [1797027123.421021073] [symbolic_controller]: move 15: at (2.01, 0.52, +1.30) go to C, command v=0.2 w=+0.4
+[INFO] [1797027125.217762794] [symbolic_controller]: move 16: at (2.03, 0.65, +1.67) go to C, command v=0.2 w=+0.0
+[INFO] [1797027127.021176740] [symbolic_controller]: move 17: at (2.01, 0.80, +1.67) go to C, command v=0.2 w=+0.0
+[INFO] [1797027128.820305878] [symbolic_controller]: reached C: now go to target
+[INFO] [1797027128.825047683] [symbolic_controller]: move 18: at (2.00, 0.94, +1.66) go to target, command v=0.2 w=-0.4
+[INFO] [1797027130.621123048] [symbolic_controller]: move 19: at (2.02, 1.08, +1.23) go to target, command v=0.2 w=+0.4
+[INFO] [1797027132.417697392] [symbolic_controller]: move 20: at (2.04, 1.22, +1.59) go to target, command v=0.2 w=-0.4
+[INFO] [1797027134.220903867] [symbolic_controller]: move 21: at (2.07, 1.36, +1.17) go to target, command v=0.2 w=+0.0
+[INFO] [1797027136.017829539] [symbolic_controller]: move 22: at (2.12, 1.49, +1.14) go to target, command v=0.2 w=+0.0
+[INFO] [1797027137.820741308] [symbolic_controller]: reached target: now done
+[INFO] [1797027137.827279905] [symbolic_controller]: TASK DONE at t=39.9 s, grid pose (2.18, 1.62), 22 moves
+[INFO] [1797027137.854623532] [symbolic_controller]: trajectory saved to /home/x/symbolic_windows/outputs/symbolic_A_C_20261211_231101.csv (grid frame)

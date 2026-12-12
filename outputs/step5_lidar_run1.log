@@ -1,0 +1,140 @@
+[INFO] [1797042018.641390451] [symbolic_controller]: loading the signs (a few minutes on the Pi if outputs/symbolic_cache/ is empty)...
+[INFO] [1797042054.765639229] [symbolic_controller]: command calibration: /home/x/symbolic_windows/controllers/symbolic/calibration.yaml
+[INFO] [1797042054.767654132] [symbolic_controller]: signs ready in 36.1 s
+[INFO] [1797042055.066055715] [symbolic_controller]: symbolic node ready: pose=/odometry/filtered (Odometry) cmd=/cmd_vel rate=30 Hz, task B -> A -> target, grid start (0.16, 0.16, 0.10)
+[INFO] [1797042055.102022400] [symbolic_controller]: lidar: taking the start scan...
+/usr/lib/python3/dist-packages/numpy/lib/nanfunctions.py:1119: RuntimeWarning: All-NaN slice encountered
+  r, k = function_base._ureduce(a, func=_nanmedian, axis=axis, out=out,
+[INFO] [1797042055.469765525] [symbolic_controller]: lidar: map started with 289 points
+[INFO] [1797042055.474625107] [symbolic_controller]: run started: grid pose (0.160, 0.160, 0.100), looking for go to B
+[INFO] [1797042055.771473028] [symbolic_controller]: move 1: at (0.16, 0.16, +0.10) go to B, command v=0.2 w=+0.8
+[INFO] [1797042057.571669715] [symbolic_controller]: move 2: at (0.28, 0.22, +0.77) go to B, command v=0.2 w=+0.4
+[INFO] [1797042057.835725686] [symbolic_controller]: lidar: fix +0.6 cm x, -0.5 cm y, -0.024 rad (match 1.4 cm, 74 % agree)
+[INFO] [1797042059.379804370] [symbolic_controller]: move 3: at (0.37, 0.33, +1.16) go to B, command v=0.2 w=+0.0
+[INFO] [1797042059.536367490] [symbolic_controller]: lidar: fix -0.3 cm x, -0.5 cm y, +0.010 rad (match 1.5 cm, 71 % agree)
+[INFO] [1797042061.169838936] [symbolic_controller]: move 4: at (0.42, 0.45, +1.18) go to B, command v=0.2 w=+0.4
+[INFO] [1797042061.269200026] [symbolic_controller]: lidar: fix +0.9 cm x, -0.6 cm y, +0.004 rad (match 1.8 cm, 67 % agree)
+[INFO] [1797042062.968256894] [symbolic_controller]: move 5: at (0.46, 0.59, +1.59) go to B, command v=0.2 w=+0.0
+[INFO] [1797042063.033158130] [symbolic_controller]: lidar: fix -0.2 cm x, -0.6 cm y, +0.007 rad (match 2.1 cm, 67 % agree)
+[INFO] [1797042064.668427650] [symbolic_controller]: lidar: fix -0.4 cm x, +0.2 cm y, +0.001 rad (match 1.8 cm, 62 % agree)
+[INFO] [1797042064.770304032] [symbolic_controller]: move 6: at (0.45, 0.72, +1.61) go to B, command v=0.2 w=+0.0
+[INFO] [1797042066.503170352] [symbolic_controller]: lidar: fix +0.5 cm x, -1.1 cm y, -0.002 rad (match 2.0 cm, 60 % agree)
+[INFO] [1797042066.572588987] [symbolic_controller]: move 7: at (0.45, 0.85, +1.60) go to B, command v=0.2 w=+0.0
+[INFO] [1797042068.368941215] [symbolic_controller]: move 8: at (0.45, 0.99, +1.60) go to B, command v=0.2 w=+0.0
+[INFO] [1797042068.500434869] [symbolic_controller]: lidar: fix -0.0 cm x, -0.3 cm y, -0.007 rad (match 2.1 cm, 61 % agree)
+[INFO] [1797042070.167722423] [symbolic_controller]: move 9: at (0.44, 1.13, +1.58) go to B, command v=0.2 w=-0.4
+[INFO] [1797042070.267252828] [symbolic_controller]: lidar: fix +0.2 cm x, +0.2 cm y, -0.005 rad (match 1.3 cm, 79 % agree)
+[INFO] [1797042071.968016852] [symbolic_controller]: reached B: now go to A
+[INFO] [1797042071.972993656] [symbolic_controller]: move 10: at (0.47, 1.27, +1.18) go to A, command v=0.0 w=-0.8
+[INFO] [1797042072.069618049] [symbolic_controller]: lidar: fix -0.1 cm x, -0.6 cm y, +0.002 rad (match 1.4 cm, 72 % agree)
+[INFO] [1797042073.770804704] [symbolic_controller]: move 11: at (0.47, 1.27, +0.51) go to A, command v=0.0 w=-0.8
+[INFO] [1797042073.836776419] [symbolic_controller]: lidar: fix -1.0 cm x, +1.1 cm y, -0.002 rad (match 1.7 cm, 74 % agree)
+[INFO] [1797042075.570538898] [symbolic_controller]: move 12: at (0.47, 1.28, -0.17) go to A, command v=0.0 w=-0.8
+[INFO] [1797042075.666433219] [symbolic_controller]: lidar: fix -0.8 cm x, -0.6 cm y, +0.007 rad (match 1.9 cm, 73 % agree)
+[INFO] [1797042077.371015334] [symbolic_controller]: move 13: at (0.46, 1.27, -0.87) go to A, command v=0.2 w=-0.4
+[INFO] [1797042077.667098445] [symbolic_controller]: lidar: fix +0.1 cm x, +0.8 cm y, +0.031 rad (match 1.8 cm, 69 % agree)
+[INFO] [1797042079.172693658] [symbolic_controller]: move 14: at (0.53, 1.16, -1.25) go to A, command v=0.2 w=-0.4
+[INFO] [1797042079.335783359] [symbolic_controller]: lidar: fix +0.7 cm x, +1.6 cm y, -0.002 rad (match 1.4 cm, 77 % agree)
+[INFO] [1797042080.971037695] [symbolic_controller]: lidar: fix +0.1 cm x, -0.0 cm y, -0.001 rad (match 1.4 cm, 73 % agree)
+[INFO] [1797042080.975188502] [symbolic_controller]: move 15: at (0.55, 1.04, -1.65) go to A, command v=0.2 w=+0.0
+[INFO] [1797042082.770443585] [symbolic_controller]: move 16: at (0.54, 0.90, -1.68) go to A, command v=0.2 w=+0.0
+[INFO] [1797042083.034165301] [symbolic_controller]: lidar: fix +0.0 cm x, +1.1 cm y, -0.015 rad (match 1.5 cm, 77 % agree)
+[INFO] [1797042084.500387916] [symbolic_controller]: lidar: fix -0.3 cm x, -0.4 cm y, +0.000 rad (match 1.7 cm, 74 % agree)
+[INFO] [1797042084.571066104] [symbolic_controller]: move 17: at (0.52, 0.77, -1.71) go to A, command v=0.2 w=+0.0
+[INFO] [1797042086.333197722] [symbolic_controller]: lidar: fix +0.3 cm x, +0.4 cm y, -0.003 rad (match 1.6 cm, 76 % agree)
+[INFO] [1797042086.371789865] [symbolic_controller]: move 18: at (0.50, 0.64, -1.73) go to A, command v=0.2 w=+0.4
+[INFO] [1797042088.170440911] [symbolic_controller]: move 19: at (0.51, 0.50, -1.33) go to A, command v=0.2 w=+0.8
+[INFO] [1797042088.533893072] [symbolic_controller]: lidar: fix -1.4 cm x, +0.3 cm y, -0.018 rad (match 1.3 cm, 80 % agree)
+[INFO] [1797042089.970364049] [symbolic_controller]: move 20: at (0.56, 0.38, -0.66) go to A, command v=0.2 w=+0.4
+[INFO] [1797042090.335711078] [symbolic_controller]: lidar: fix -0.8 cm x, -0.2 cm y, +0.021 rad (match 1.3 cm, 72 % agree)
+[INFO] [1797042091.771122133] [symbolic_controller]: move 21: at (0.68, 0.32, -0.24) go to A, command v=0.2 w=+0.4
+[INFO] [1797042091.966541269] [symbolic_controller]: lidar: fix -0.7 cm x, +0.6 cm y, -0.010 rad (match 1.3 cm, 82 % agree)
+[INFO] [1797042093.571229553] [symbolic_controller]: move 22: at (0.81, 0.32, +0.15) go to A, command v=0.2 w=+0.0
+[INFO] [1797042093.802021080] [symbolic_controller]: lidar: fix -0.4 cm x, -0.3 cm y, +0.007 rad (match 1.4 cm, 77 % agree)
+[INFO] [1797042095.371674994] [symbolic_controller]: move 23: at (0.95, 0.34, +0.18) go to A, command v=0.2 w=-0.4
+[INFO] [1797042095.401470229] [symbolic_controller]: lidar: fix -1.0 cm x, -0.4 cm y, +0.003 rad (match 1.4 cm, 81 % agree)
+[INFO] [1797042097.170976272] [symbolic_controller]: move 24: at (1.07, 0.33, -0.22) go to A, command v=0.2 w=+0.0
+[INFO] [1797042097.270967160] [symbolic_controller]: lidar: fix +0.3 cm x, +0.9 cm y, -0.000 rad (match 1.5 cm, 74 % agree)
+[INFO] [1797042098.967515077] [symbolic_controller]: move 25: at (1.21, 0.31, -0.23) go to A, command v=0.2 w=+0.4
+[INFO] [1797042099.366560131] [symbolic_controller]: lidar: fix -0.1 cm x, -0.1 cm y, -0.016 rad (match 1.2 cm, 85 % agree)
+[INFO] [1797042100.771707201] [symbolic_controller]: move 26: at (1.35, 0.30, +0.15) go to A, command v=0.2 w=+0.0
+[INFO] [1797042100.902649248] [symbolic_controller]: lidar: fix +0.4 cm x, -0.1 cm y, -0.004 rad (match 1.5 cm, 79 % agree)
+[INFO] [1797042102.568598325] [symbolic_controller]: lidar: fix -0.3 cm x, +0.1 cm y, +0.000 rad (match 1.3 cm, 80 % agree)
+[INFO] [1797042102.573552518] [symbolic_controller]: move 27: at (1.49, 0.32, +0.15) go to A, command v=0.2 w=+0.0
+[INFO] [1797042104.369498535] [symbolic_controller]: move 28: at (1.63, 0.35, +0.16) go to A, command v=0.2 w=+0.0
+[INFO] [1797042104.499982250] [symbolic_controller]: lidar: fix -0.8 cm x, -0.1 cm y, +0.001 rad (match 1.5 cm, 79 % agree)
+[INFO] [1797042106.168552121] [symbolic_controller]: move 29: at (1.76, 0.37, +0.16) go to A, command v=0.2 w=+0.0
+[INFO] [1797042106.234077709] [symbolic_controller]: lidar: fix -0.3 cm x, -0.1 cm y, +0.001 rad (match 1.5 cm, 78 % agree)
+[INFO] [1797042107.966618082] [symbolic_controller]: lidar: fix +0.3 cm x, +0.2 cm y, -0.000 rad (match 1.6 cm, 78 % agree)
+[INFO] [1797042107.970238537] [symbolic_controller]: reached A: now go to target
+[INFO] [1797042107.973341272] [symbolic_controller]: move 30: at (1.89, 0.39, +0.16) go to target, command v=0.0 w=-0.4
+[INFO] [1797042109.767745576] [symbolic_controller]: move 31: at (1.90, 0.39, -0.28) go to target, command v=0.0 w=-0.8
+[INFO] [1797042110.169874589] [symbolic_controller]: lidar: fix -0.7 cm x, +0.2 cm y, +0.015 rad (match 1.2 cm, 85 % agree)
+[INFO] [1797042111.568372517] [symbolic_controller]: move 32: at (1.90, 0.39, -0.95) go to target, command v=0.0 w=-0.8
+[INFO] [1797042112.166736910] [symbolic_controller]: lidar: fix -0.0 cm x, +0.5 cm y, +0.017 rad (match 1.3 cm, 86 % agree)
+[INFO] [1797042113.368534870] [symbolic_controller]: move 33: at (1.90, 0.39, -1.62) go to target, command v=0.1 w=-0.8
+[INFO] [1797042113.535034790] [symbolic_controller]: lidar: fix +2.5 cm x, +0.5 cm y, -0.009 rad (match 1.3 cm, 84 % agree)
+[INFO] [1797042115.171870921] [symbolic_controller]: move 34: at (1.89, 0.32, -2.32) go to target, command v=0.1 w=-0.8
+[INFO] [1797042115.599974309] [symbolic_controller]: lidar: fix +0.9 cm x, +0.7 cm y, -0.019 rad (match 1.3 cm, 81 % agree)
+[INFO] [1797042116.972859813] [symbolic_controller]: move 35: at (1.82, 0.29, -3.01) go to target, command v=0.2 w=+0.0
+[INFO] [1797042117.436926666] [symbolic_controller]: lidar: fix -0.0 cm x, -0.4 cm y, -0.019 rad (match 1.3 cm, 78 % agree)
+[INFO] [1797042118.769704253] [symbolic_controller]: move 36: at (1.68, 0.28, -3.06) go to target, command v=0.2 w=+0.0
+[INFO] [1797042119.270412068] [symbolic_controller]: lidar: fix -0.2 cm x, -0.3 cm y, -0.015 rad (match 1.3 cm, 81 % agree)
+[INFO] [1797042120.567739859] [symbolic_controller]: move 37: at (1.54, 0.26, -3.08) go to target, command v=0.2 w=+0.0
+[INFO] [1797042121.004131417] [symbolic_controller]: lidar: fix +0.8 cm x, +0.3 cm y, -0.015 rad (match 1.3 cm, 80 % agree)
+[INFO] [1797042122.367600056] [symbolic_controller]: move 38: at (1.41, 0.26, -3.12) go to target, command v=0.2 w=+0.0
+[INFO] [1797042122.667425799] [symbolic_controller]: lidar: fix -0.2 cm x, +0.2 cm y, -0.006 rad (match 1.3 cm, 80 % agree)
+[INFO] [1797042124.171999208] [symbolic_controller]: move 39: at (1.26, 0.26, -3.14) go to target, command v=0.2 w=+0.0
+[INFO] [1797042124.266523961] [symbolic_controller]: lidar: fix +0.6 cm x, -0.5 cm y, -0.007 rad (match 1.3 cm, 77 % agree)
+[INFO] [1797042125.969787432] [symbolic_controller]: move 40: at (1.13, 0.26, +3.12) go to target, command v=0.2 w=+0.0
+[INFO] [1797042126.334972599] [symbolic_controller]: lidar: fix -0.0 cm x, -0.4 cm y, -0.011 rad (match 1.4 cm, 76 % agree)
+[INFO] [1797042127.769055193] [symbolic_controller]: move 41: at (0.99, 0.26, +3.09) go to target, command v=0.2 w=+0.0
+[INFO] [1797042128.036751909] [symbolic_controller]: lidar: fix +0.7 cm x, +1.0 cm y, -0.007 rad (match 1.5 cm, 76 % agree)
+[INFO] [1797042129.570295321] [symbolic_controller]: move 42: at (0.85, 0.28, +3.07) go to target, command v=0.2 w=-0.4
+[INFO] [1797042129.699997873] [symbolic_controller]: lidar: fix +0.2 cm x, -0.4 cm y, -0.006 rad (match 1.3 cm, 74 % agree)
+[INFO] [1797042131.372412247] [symbolic_controller]: move 43: at (0.72, 0.32, +2.67) go to target, command v=0.2 w=-0.4
+[INFO] [1797042131.603899315] [symbolic_controller]: lidar: fix +0.5 cm x, -0.3 cm y, -0.004 rad (match 1.5 cm, 78 % agree)
+[INFO] [1797042133.170139553] [symbolic_controller]: move 44: at (0.62, 0.40, +2.24) go to target, command v=0.2 w=-0.4
+[INFO] [1797042133.569372468] [symbolic_controller]: lidar: fix -0.2 cm x, -0.4 cm y, -0.003 rad (match 1.4 cm, 82 % agree)
+[INFO] [1797042134.971363448] [symbolic_controller]: move 45: at (0.56, 0.52, +1.84) go to target, command v=0.2 w=-0.4
+[INFO] [1797042135.070101304] [symbolic_controller]: lidar: fix +0.5 cm x, -0.1 cm y, -0.002 rad (match 1.5 cm, 81 % agree)
+[INFO] [1797042136.770634163] [symbolic_controller]: move 46: at (0.55, 0.66, +1.42) go to target, command v=0.2 w=+0.0
+[INFO] [1797042137.400480816] [symbolic_controller]: lidar: fix +0.0 cm x, -0.1 cm y, -0.011 rad (match 1.3 cm, 79 % agree)
+[INFO] [1797042138.569646844] [symbolic_controller]: move 47: at (0.58, 0.80, +1.39) go to target, command v=0.2 w=+0.0
+[INFO] [1797042139.100200050] [symbolic_controller]: lidar: fix -0.1 cm x, -1.1 cm y, -0.010 rad (match 1.4 cm, 81 % agree)
+[INFO] [1797042140.367568121] [symbolic_controller]: move 48: at (0.61, 0.93, +1.37) go to target, command v=0.2 w=+0.4
+[INFO] [1797042140.500300390] [symbolic_controller]: lidar: fix +0.2 cm x, +0.6 cm y, -0.005 rad (match 1.4 cm, 78 % agree)
+[INFO] [1797042142.168115840] [symbolic_controller]: move 49: at (0.61, 1.07, +1.77) go to target, command v=0.2 w=+0.0
+[INFO] [1797042142.467037756] [symbolic_controller]: lidar: fix +0.5 cm x, -1.7 cm y, +0.001 rad (match 1.3 cm, 78 % agree)
+[INFO] [1797042143.969327393] [symbolic_controller]: lidar: fix +0.2 cm x, -0.0 cm y, +0.000 rad (match 1.5 cm, 80 % agree)
+[INFO] [1797042143.975232251] [symbolic_controller]: move 50: at (0.59, 1.20, +1.78) go to target, command v=0.2 w=-0.8
+[INFO] [1797042145.767576676] [symbolic_controller]: move 51: at (0.61, 1.34, +1.08) go to target, command v=0.2 w=-0.4
+[INFO] [1797042145.904219919] [symbolic_controller]: lidar: fix -0.7 cm x, -0.0 cm y, +0.002 rad (match 1.5 cm, 75 % agree)
+[INFO] [1797042147.569459362] [symbolic_controller]: move 52: at (0.69, 1.44, +0.66) go to target, command v=0.2 w=-0.4
+[INFO] [1797042147.967018357] [symbolic_controller]: lidar: fix -0.6 cm x, +0.1 cm y, -0.004 rad (match 1.5 cm, 77 % agree)
+[INFO] [1797042149.367767945] [symbolic_controller]: move 53: at (0.81, 1.50, +0.24) go to target, command v=0.2 w=-0.4
+[INFO] [1797042149.833067694] [symbolic_controller]: lidar: fix +0.0 cm x, -0.5 cm y, -0.014 rad (match 1.4 cm, 76 % agree)
+[INFO] [1797042151.176766342] [symbolic_controller]: move 54: at (0.95, 1.50, -0.20) go to target, command v=0.2 w=+0.0
+[INFO] [1797042151.533030070] [symbolic_controller]: lidar: fix -0.9 cm x, -0.1 cm y, -0.005 rad (match 1.7 cm, 73 % agree)
+[INFO] [1797042152.970356569] [symbolic_controller]: move 55: at (1.07, 1.47, -0.22) go to target, command v=0.2 w=+0.4
+[INFO] [1797042153.335595964] [symbolic_controller]: lidar: fix +0.3 cm x, -0.1 cm y, -0.014 rad (match 1.6 cm, 70 % agree)
+[INFO] [1797042154.768778843] [symbolic_controller]: move 56: at (1.22, 1.46, +0.16) go to target, command v=0.2 w=+0.0
+[INFO] [1797042155.002287708] [symbolic_controller]: lidar: fix -0.6 cm x, -0.3 cm y, -0.002 rad (match 1.7 cm, 77 % agree)
+[INFO] [1797042156.567481471] [symbolic_controller]: move 57: at (1.36, 1.48, +0.17) go to target, command v=0.2 w=+0.0
+[INFO] [1797042156.769740621] [symbolic_controller]: lidar: fix -0.8 cm x, -0.2 cm y, +0.001 rad (match 1.5 cm, 82 % agree)
+[INFO] [1797042158.367806246] [symbolic_controller]: move 58: at (1.49, 1.51, +0.16) go to target, command v=0.2 w=+0.0
+[INFO] [1797042158.669220474] [symbolic_controller]: lidar: fix +0.1 cm x, -0.1 cm y, -0.004 rad (match 1.2 cm, 81 % agree)
+[INFO] [1797042160.167535357] [symbolic_controller]: move 59: at (1.63, 1.53, +0.15) go to target, command v=0.2 w=-0.4
+[INFO] [1797042160.303628492] [symbolic_controller]: lidar: fix -0.5 cm x, +0.1 cm y, -0.001 rad (match 1.3 cm, 77 % agree)
+[INFO] [1797042161.972298331] [symbolic_controller]: move 60: at (1.76, 1.52, -0.27) go to target, command v=0.2 w=+0.4
+[INFO] [1797042162.534371149] [symbolic_controller]: lidar: fix -0.6 cm x, +0.2 cm y, -0.010 rad (match 1.3 cm, 83 % agree)
+[INFO] [1797042163.768863341] [symbolic_controller]: move 61: at (1.89, 1.51, +0.09) go to target, command v=0.2 w=+0.0
+[INFO] [1797042164.370508099] [symbolic_controller]: lidar: fix -0.3 cm x, -0.7 cm y, -0.020 rad (match 1.5 cm, 77 % agree)
+[INFO] [1797042165.573851466] [symbolic_controller]: move 62: at (2.03, 1.51, +0.08) go to target, command v=0.1 w=+0.8
+[INFO] [1797042165.803650914] [symbolic_controller]: lidar: fix +0.4 cm x, +0.1 cm y, +0.001 rad (match 1.5 cm, 80 % agree)
+[INFO] [1797042167.368277596] [symbolic_controller]: move 63: at (2.12, 1.54, +0.72) go to target, command v=0.1 w=+0.0
+[INFO] [1797042167.667205683] [symbolic_controller]: lidar: fix +0.6 cm x, -0.7 cm y, -0.002 rad (match 1.4 cm, 81 % agree)
+[INFO] [1797042169.170075991] [symbolic_controller]: reached target: now done
+[INFO] [1797042169.172642208] [symbolic_controller]: TASK DONE at t=113.7 s, grid pose (2.19, 1.60), 63 moves
+[INFO] [1797042169.174879315] [symbolic_controller]: lidar: 62 fixes used, 0 rejected
+[INFO] [1797042169.254267212] [symbolic_controller]: trajectory saved to /home/x/symbolic_windows/outputs/symbolic_20261212_032055.csv (grid frame)
