@@ -2,7 +2,8 @@
 
     env = NavEnv(level=2)
     obs, info = env.reset(seed=0)                      # a new random map every episode
-    obs, info = env.reset(options={"test_map": 12})    # fixed test map number 12, never drawn in training
+    obs, info = env.reset(options={"test_map": 12})    # fixed map number 12, never drawn in training
+Map numbers 0-999 are the TEST set (final results only); tools/train_rl.py validates on 1000 and above.
 
 The robot is the shared simulator (common/robot.py). The policy gets MEASURED values only (see observation.py);
 collisions are checked on the TRUE position.
@@ -39,10 +40,11 @@ class NavEnv(gym.Env):
         self.observation_space = gym.spaces.Box(-1.0, 1.0, (self.builder.size,), np.float32)
         self.action_space = gym.spaces.Box(-1.0, 1.0, (2,), np.float32)
 
-    def set_level(self, level):
-        """Curriculum level, used from the next reset on."""
+    def set_level(self, level, review=0.0):
+        """Curriculum level, used from the next reset on. With `review` > 0, that fraction of the training maps
+        comes from an easier level, so the policy does not forget it. Test maps always use `level`."""
         assert 0 <= level < len(self.rl["levels"]), f"no level {level}"
-        self.level = level
+        self.level, self.review = level, review
 
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
@@ -51,14 +53,17 @@ class NavEnv(gym.Env):
             self.rng = np.random.default_rng([TEST_STREAM, self.level, int(options["test_map"])])
         else:
             self.rng = self.np_random
+        self.map_level = self.level
+        if "test_map" not in options and self.level > 0 and self.rng.random() < self.review:
+            self.map_level = int(self.rng.integers(self.level))
         if "map" in options:                                  # a given (map, router, fields), e.g. from map_from_grid
             self.map, self.router, self.fields = copy.deepcopy(options["map"])
         else:
-            self.map, self.router, self.fields = random_map(self.rng, self.rl, self.level)
+            self.map, self.router, self.fields = random_map(self.rng, self.rl, self.map_level)
 
         # this episode's robot
         cfg, self.odom_scale, self.odom_yaw = copy.deepcopy(self.cfg), 0.0, 0.0
-        if self.rl["levels"][self.level]["randomize"]:
+        if self.rl["levels"][self.map_level]["randomize"]:
             z = self.rl["randomization"]
             for key in ("a_max", "alpha_max", "w_bias"):
                 cfg["robot"][key] = float(self.rng.uniform(*z[key]))
