@@ -14,8 +14,13 @@ with the robot standing still, tell the truth: the room did not move, only the r
        python3 ros/pid_scan_truth.py --ros-args --params-file ros/cc_robot_params.yaml -p mode:=end \\
            -p run_log:=outputs/truth_circle.csv -p turns:=1.0
 
+If you doubt the LiDAR mounting angle (it was remounted, or the position numbers look wrong), measure it:
+    python3 ros/pid_scan_truth.py ... -p mode:=start
+    python3 ros/odom_check.py --ros-args -p mode:=line -p distance:=1.0        # drives 1 m straight (the distance is reliable)
+    python3 ros/pid_scan_truth.py ... -p mode:=calib                            # prints LIDAR MOUNT ANGLE: put it in lidar_yaw
+
 Parameters (`-p name:=value`):
-    mode       start | end
+    mode       start | end | calib
     run_log    ""     the run log of ros/pid_node.py: its first and last pose = what the PID believed (with the heading
                       correction, if it was on). Empty = compare with the raw odometry only.
     turns      0.0    whole turns the robot made, + = counter-clockwise: 1.0 for one counter-clockwise circle, 0 for a
@@ -44,7 +49,7 @@ from sensor_msgs.msg import LaserScan
 
 from common.pose_utils import POSE_MSG_TYPES, extract_pose
 from common.scan_compare import difference, move_in_start_frame, real_move, turn_ratio
-from common.scan_icp import scans_to_points
+from common.scan_icp import lidar_yaw_from_straight, scans_to_points
 
 N_SCANS = 10                                    # 1 s of LiDAR (10 Hz), averaged
 START_FILE = ROOT / "outputs" / "pid_scan_start.npz"
@@ -60,8 +65,8 @@ class PidScanTruth(Node):
         p = lambda name, default: self.declare_parameter(name, default).value
         pf = lambda name, default: float(self.declare_parameter(name, default, ParameterDescriptor(dynamic_typing=True)).value)
         self.mode = str(p("mode", "start"))
-        if self.mode not in ("start", "end"):
-            raise ValueError("mode must be start or end")
+        if self.mode not in ("start", "end", "calib"):
+            raise ValueError("mode must be start, end or calib")
         self.run_log, self.turns, self.lidar_yaw = str(p("run_log", "")), pf("turns", 0.0), pf("lidar_yaw", 0.0)
         self.still_tol = pf("still_tol", 0.005)
         pose_topic, self.pose_type = p("pose_topic", "/odometry/filtered"), p("pose_type", "Odometry")
@@ -103,9 +108,33 @@ class PidScanTruth(Node):
             np.savez(START_FILE, points=pts, odom=np.array(self.pose), taken=time.time())
             log.info(f"START saved: {len(pts)} LiDAR points, odometry ({self.pose[0]:.3f}, {self.pose[1]:.3f}, "
                      f"{self.pose[2]:.3f}) -> {START_FILE.relative_to(ROOT)}")
+        elif self.mode == "calib":
+            self._calib(pts)
         else:
             self._report(pts)
         self.finished = True
+
+    def _calib(self, end_pts):
+        """The LiDAR's mounting angle, from a straight drive: the odometry says how far (reliable), the LiDAR in which
+        direction it saw the move; the difference of the two directions is how the LiDAR is turned on the robot."""
+        log = self.get_logger()
+        if not START_FILE.exists():
+            log.error("no start scan: run with -p mode:=start BEFORE the straight drive")
+            return
+        saved = np.load(START_FILE)
+        move = move_in_start_frame(tuple(saved["odom"]), tuple(self.pose))
+        log.info(f"odometry: moved {100 * move[0]:+.1f} cm ahead, {100 * move[1]:+.1f} cm left, turned {move[2]:+.3f} rad")
+        if math.hypot(move[0], move[1]) < 0.4:
+            log.error("the robot moved less than 40 cm: drive about 1 m straight between the two scans")
+            return
+        out = lidar_yaw_from_straight(saved["points"], end_pts, move)
+        if out is None:
+            log.error("no clean match found: keep outputs/pid_scan_start.npz and try again with the room empty")
+            return
+        yaw, dist, (match, inliers) = out
+        log.info(f"LIDAR MOUNT ANGLE: {yaw:+.1f} deg  (the LiDAR saw a move of {100 * dist:.1f} cm; match {100 * match:.1f} cm, "
+                 f"{100 * inliers:.0f} % agree)")
+        log.info("  put it in `lidar_yaw` of the pid_scan_truth block of ros/cc_robot_params.yaml")
 
     def _report(self, end_pts):
         log = self.get_logger()

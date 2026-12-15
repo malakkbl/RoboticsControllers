@@ -4,7 +4,7 @@ Run: python3 tests/ros_lidar_check.py
 The fake robot has the flaw of the real one: its odometry turns 1 / 0.955 times what the robot really turns, and it
 has a (made-up) LiDAR looking at a room, turned by -94.9 degrees on the robot like the real one. We drive the PID on
 a circle, with and without `heading_scale`, and check what ros/pid_scan_truth.py reports against the TRUE pose that
-the fake robot publishes on /truth_pose. Then the spin test ros/odom_check.py on the same circle motion, both directions."""
+the fake robot publishes on /truth_pose. Then the spin test ros/odom_check.py on the same circle motion, both directions, and the LiDAR mounting-angle calibration."""
 import math
 import pathlib
 import re
@@ -101,6 +101,27 @@ def odom_check_phase(rec, w):
     return code, (float(m.group(1)) if m else None), text
 
 
+def calib_phase(rec, yaw):
+    """The mounting angle of a LiDAR turned by `yaw` degrees, measured from a straight 1 m drive."""
+    fake = spawn("fake_robot.py", "start_pose:=[0.0, 0.0, 0.0]", "pose_type:=Odometry", "pose_topic:=/odometry/filtered",
+                 "lidar:=true", f"lidar_yaw:={yaw}", log="/tmp/lc_calib_fake.log")
+    try:
+        time.sleep(2.0)
+        tool = ["still_tol:=0.05"]
+        wait(rec, spawn("pid_scan_truth.py", *tool, "mode:=start", log="/tmp/lc_calib_start.log"), 60)
+        wait(rec, spawn("odom_check.py", "mode:=line", "distance:=1.0", log="/tmp/lc_calib_line.log"), 90)
+        code = wait(rec, spawn("pid_scan_truth.py", *tool, "mode:=calib", log="/tmp/lc_calib_end.log"), 120)
+        text = pathlib.Path("/tmp/lc_calib_end.log").read_text()
+    finally:
+        fake.send_signal(signal.SIGINT)
+        try:
+            fake.wait(5)
+        except subprocess.TimeoutExpired:
+            fake.kill()
+    m = re.search(r"LIDAR MOUNT ANGLE: ([+-][\d.]+) deg", text)
+    return code, (float(m.group(1)) if m else None), text
+
+
 def parse(text, key):
     m = re.search(key + r"\s+ahead\s*([+-][\d.]+) cm, left\s*([+-][\d.]+) cm, turned\s*([+-][\d.]+) deg", text)
     return (float(m.group(1)) / 100, float(m.group(2)) / 100, math.radians(float(m.group(3)))) if m else None
@@ -150,6 +171,12 @@ def main():
         code, ratio, text = odom_check_phase(rec, w)
         check(code == 0 and ratio is not None and 0.93 < ratio < 0.98,
               f"odom_check measures real / odometry about 0.955 (printed {ratio}, exit code {code})", failures, text)
+    for yaw in (30.0, -94.9):
+        print(f"mount angle: a straight 1 m drive with the LiDAR turned by {yaw:+.1f} degrees")
+        code, got, text = calib_phase(rec, yaw)
+        err = abs(wrap(math.radians((got if got is not None else 999) - yaw))) if got is not None else None
+        check(code == 0 and err is not None and math.degrees(err) < 4.0,
+              f"pid_scan_truth mode:=calib finds the mounting angle (printed {got}, true {yaw:+.1f})", failures, text)
     rec.destroy_node()
     rclpy.shutdown()
     print("\nALL LIDAR-CHECK ROS TESTS PASSED" if not failures else f"\n{len(failures)} CHECK(S) FAILED")

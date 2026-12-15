@@ -1,0 +1,100 @@
+tuned:
+- kp
+- kd
+- lookahead
+plant:
+  noise_scale: 0.0
+  cmd_delay_steps: 10
+  alpha_max: 6.0
+variants:
+- calibrated
+- more_delay
+- less_delay
+- noisier
+- flaw_uncorrected
+- flaw_corrected
+- faster
+now:
+  values:
+    kp: 0.938
+    ki: 0.0
+    kd: 0.0375
+    lookahead: 0.3
+  mean: 2.879
+  worst: 5.362
+  per_variant:
+    calibrated: 2.361
+    more_delay: 2.185
+    less_delay: 2.508
+    noisier: 2.58
+    flaw_uncorrected: 5.362
+    flaw_corrected: 2.361
+    faster: 2.796
+best:
+  values:
+    kp: 1.7
+    ki: 0.0
+    kd: 0.0
+    lookahead: 0.2
+  mean: 1.456
+  worst: 4.227
+  per_variant:
+    calibrated: 0.896
+    more_delay: 0.998
+    less_delay: 1.023
+    noisier: 1.121
+    flaw_uncorrected: 4.227
+    flaw_corrected: 0.896
+    faster: 1.034
+paste_in_config: 'heading: {kp: 1.7, ki: 0, kd: 0}   lookahead: 0.2'
+top_grid_points:
+- kp: 1.6
+  kd: 0.0
+  lookahead: 0.2
+  mean: 1.488
+  worst: 4.338
+- kp: 2.2
+  kd: 0.0
+  lookahead: 0.16
+  mean: 1.494
+  worst: 4.339
+- kp: 2.2
+  kd: 0.0375
+  lookahead: 0.16
+  mean: 1.544
+  worst: 4.375
+- kp: 1.6
+  kd: 0.0375
+  lookahead: 0.2
+  mean: 1.579
+  worst: 4.408
+- kp: 2.2
+  kd: 0.1
+  lookahead: 0.16
+  mean: 1.653
+  worst: 4.458
+- kp: 2.2
+  kd: 0.0
+  lookahead: 0.2
+  mean: 1.742
+  worst: 3.93
+- kp: 1.6
+  kd: 0.1
+  lookahead: 0.2
+  mean: 1.761
+  worst: 4.54
+- kp: 1.6
+  kd: 0.0
+  lookahead: 0.16
+  mean: 1.802
+  worst: 4.78
+- kp: 2.2
+  kd: 0.0375
+  lookahead: 0.2
+  mean: 1.814
+  worst: 3.977
+- kp: 1.6
+  kd: 0.0375
+  lookahead: 0.16
+  mean: 1.859
+  worst: 4.821

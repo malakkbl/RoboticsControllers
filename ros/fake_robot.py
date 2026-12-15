@@ -33,7 +33,7 @@ from sensor_msgs.msg import LaserScan
 
 from common.config import load_config
 from common.fake_world import lidar_ranges
-from common.robot import DiffDriveSim, wrap
+from common.robot import DiffDriveSim
 
 
 class FakeRobot(Node):
@@ -41,7 +41,10 @@ class FakeRobot(Node):
         super().__init__("fake_robot")
         start = list(self.declare_parameter("start_pose", [0.0, 0.0, 0.0]).value)
         self.drop_after = self.declare_parameter("drop_pose_after", -1.0).value
-        self.sim = DiffDriveSim(load_config(), start)
+        cfg = load_config()
+        self.odo_gain = float(self.declare_parameter("odo_turn_gain", 1.0, ParameterDescriptor(dynamic_typing=True)).value)
+        cfg["robot"]["odo_turn_gain"] = self.odo_gain
+        self.sim = DiffDriveSim(cfg, start)
         self.v_cmd = self.w_cmd = 0.0
         self.last_cmd_time = None
         self.t0 = self.get_clock().now()
@@ -49,8 +52,6 @@ class FakeRobot(Node):
         self.odom = self.declare_parameter("pose_type", "PoseStamped").value == "Odometry"
         topic = self.declare_parameter("pose_topic", "/robot_pose").value
         self.pose_pub = self.create_publisher(Odometry if self.odom else PoseStamped, topic, 10)
-        self.odo_gain = float(self.declare_parameter("odo_turn_gain", 1.0, ParameterDescriptor(dynamic_typing=True)).value)
-        self.odo = [float(v) for v in start]                              # the odometry's own pose (only used if the gain != 1)
         self.truth_pub = self.create_publisher(PoseStamped, "/truth_pose", 10)
         self.lidar_yaw = float(self.declare_parameter("lidar_yaw", 0.0, ParameterDescriptor(dynamic_typing=True)).value)
         if self.declare_parameter("lidar", False).value:
@@ -67,26 +68,11 @@ class FakeRobot(Node):
         now = self.get_clock().now()
         if self.last_cmd_time is None or (now - self.last_cmd_time).nanoseconds * 1e-9 > 0.5:
             self.v_cmd = self.w_cmd = 0.0                                  # the Pi's 0.5 s command timeout
-        before = self.sim.true_pose
         self.sim.step(self.v_cmd, self.w_cmd)
-        after = self.sim.true_pose
-        self._truth(now, after)
-        if self.odo_gain != 1.0:                                           # odometry that over/under-reports turns
-            dth = wrap(after[2] - before[2])
-            mid = before[2] + dth / 2
-            ds = (after[0] - before[0]) * math.cos(mid) + (after[1] - before[1]) * math.sin(mid)
-            g = self.odo_gain * dth
-            self.odo[0] += ds * math.cos(self.odo[2] + g / 2)
-            self.odo[1] += ds * math.sin(self.odo[2] + g / 2)
-            self.odo[2] = wrap(self.odo[2] + g)
+        self._truth(now, self.sim.true_pose)
         if self.drop_after >= 0 and (now - self.t0).nanoseconds * 1e-9 > self.drop_after:
             return                                                         # simulate a dead pose source
-        if self.odo_gain != 1.0:
-            rng, s = self.sim.rng, self.sim
-            x, y, th = (self.odo[0] + rng.normal(0, s.pos_std), self.odo[1] + rng.normal(0, s.pos_std),
-                        wrap(self.odo[2] + rng.normal(0, s.yaw_std)))
-        else:
-            x, y, th = self.sim.measure()
+        x, y, th = self.sim.measure()                                      # flawed odometry if odo_turn_gain != 1
         msg = Odometry() if self.odom else PoseStamped()
         msg.header.stamp, msg.header.frame_id = now.to_msg(), "odom" if self.odom else "map"
         pose = msg.pose.pose if self.odom else msg.pose

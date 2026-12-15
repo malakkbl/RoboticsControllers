@@ -60,7 +60,7 @@ from common.config import load_config
 from common.odom_correction import HeadingCorrection
 from common.paths import goal_path, make_path, translate_path
 from common.pose_utils import POSE_MSG_TYPES, extract_pose
-from common.tuning import GainTuner, config_snippet, get_gains, save_result, trial_cost, trial_metrics, with_gains
+from common.tuning import GainTuner, config_snippet, get_params, save_result, trial_cost, trial_metrics, with_gains
 from controllers.pid import PIDPathTracker
 
 
@@ -90,7 +90,7 @@ class TuneNode(Node):
             raise ValueError(f"unknown shape(s) {unknown}; tuning.paths has {list(self.tc['paths'])}")
         self.names = names
         self.shapes = {n: make_path(self.tc["paths"][n], corner_radius=radius) for n in names}
-        self.start_gains = get_gains(self.cfg)
+        self.start_gains = get_params(self.cfg, self.tc["tune"])
         self.tuner = GainTuner(self.start_gains, self.tc["bounds"], self.tc["tune"], self.tc["step"], self.tc["min_step"],
                                self.tc["min_improve"], int(max_evals) or int(self.tc["max_evals"]))
         self.home_tol = max(float(self.tc.get("home_tolerance", 0.10)), 0.06)   # must stay above the 5 cm goal tolerance
@@ -249,7 +249,9 @@ class TuneNode(Node):
         self.t0, self.log = now, {"t": [], "cte": [], "w": []}
         self.trial_max = 3.0 * self.path.length / self.v_ref + 10.0
         self.state = "RUN"
-        self._live_open(f"tuning evaluation {self.n_eval + 1}: {name} (kp {self.cand['kp']:.2f} kd {self.cand['kd']:.2f})", self.path)
+        self._live_open(f"tuning evaluation {self.n_eval + 1}: {name} (kp {self.cand['kp']:.2f} kd {self.cand['kd']:.2f}"
+                        + (f" lookahead {self.cand['lookahead']:.2f}" if "lookahead" in self.cand else "")
+                        + (f" xkp {self.cand['xkp']:.2f}" if "xkp" in self.cand else "") + ")", self.path)
         self.get_logger().info(f"  shape {self.shape_i + 1}/{len(self.names)}: {name}")
 
     def _trial_step(self, now):

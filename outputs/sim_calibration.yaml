@@ -1,0 +1,46 @@
+from_log: results/tune_full.log
+evaluations: 22
+v_ref: 0.15
+best_plant:
+  noise_scale: 0.0
+  cmd_delay_steps: 10
+  alpha_max: 6.0
+fit_error: 0.0667
+median_rmse_error: 0.025
+spearman: 0.995
+verdict: 'GOOD: the simulator ranks the gains like the robot'
+assumed_plant_fit:
+  fit_error: 1.459
+  median_rmse_error: 0.099
+  spearman: 0.928
+runner_ups:
+- plant:
+    noise_scale: 0.0
+    cmd_delay_steps: 10
+    alpha_max: 3.0
+  fit_error: 0.0675
+  spearman: 0.995
+- plant:
+    noise_scale: 0.0
+    cmd_delay_steps: 10
+    alpha_max: 1.5
+  fit_error: 0.0742
+  spearman: 0.999
+- plant:
+    noise_scale: 0.0
+    cmd_delay_steps: 8
+    alpha_max: 3.0
+  fit_error: 0.0765
+  spearman: 0.999
+- plant:
+    noise_scale: 0.0
+    cmd_delay_steps: 8
+    alpha_max: 6.0
+  fit_error: 0.0769
+  spearman: 0.998
+- plant:
+    noise_scale: 0.0
+    cmd_delay_steps: 8
+    alpha_max: 1.5
+  fit_error: 0.078
+  spearman: 1.0

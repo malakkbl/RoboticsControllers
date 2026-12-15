@@ -55,7 +55,8 @@ def main():
     assert n <= TCFG["max_evals"] + 2, n
     for g, _ in t.history:
         for k, (lo, hi) in TCFG["bounds"].items():
-            assert lo - 1e-9 <= g[k] <= hi + 1e-9, (g, k)
+            if k in g:                                                 # (only the values this tuner works with)
+                assert lo - 1e-9 <= g[k] <= hi + 1e-9, (g, k)
         assert g["ki"] == 0.0                                          # ki was not in the tuned list: never touched
     print(f"  ok  smooth cost: {START['kp']}/{START['kd']} -> {r['gains']['kp']}/{r['gains']['kd']} in {n} evaluations")
 
@@ -136,6 +137,30 @@ def main():
         assert back["gains"] == t.result["gains"] and back["config_snippet"].startswith("heading:") and back["note"] == "x"
         assert len(back["history"]) == len(t.history)
     print("  ok  config helpers and result file")
+    # 10. more than the heading gains: the lookahead and the cross-track gain can be tuned too
+    from common.tuning import get_params
+    start = {"kp": 2.5, "ki": 0.0, "kd": 0.15, "lookahead": 0.30, "xkp": 0.0}
+
+    def bowl3(g):                                                      # made-up: best at kp 1.0, lookahead 0.18, xkp 1.5
+        return 5 + 100 * (math.log(g["kp"] / 1.0) ** 2 + ((g["lookahead"] - 0.18) / 0.2) ** 2 + ((g["xkp"] - 1.5) / 4.0) ** 2)
+    t = make(start=start, names=["kp", "lookahead", "xkp"], max_evals=40)
+    drive(t, bowl3)
+    r = t.result["gains"]
+    assert t.result["tuned_cost"] < t.result["baseline_cost"] - 5, t.result
+    assert 0.12 < r["lookahead"] < 0.26 and 0.5 < r["kp"] < 1.6 and r["xkp"] > 0.5, r
+    for g, _ in t.history:
+        assert 0.10 - 1e-9 <= g["lookahead"] <= 0.50 + 1e-9 and 0 <= g["xkp"] <= 6.0 + 1e-9 and g["kd"] == 0.15
+    c3 = with_gains(CFG, {"kp": 1.0, "lookahead": 0.2, "xkp": 2.0})
+    assert c3["controllers"]["pid"]["lookahead"] == 0.2 and c3["controllers"]["pid"]["cross_track"]["kp"] == 2.0
+    assert c3["controllers"]["pid"]["heading"]["kp"] == 1.0 and CFG["controllers"]["pid"]["lookahead"] != 0.2
+    assert get_params(CFG, ["lookahead", "xkp"])["lookahead"] == CFG["controllers"]["pid"]["lookahead"]
+    assert set(get_params(CFG, ["kp", "kd"])) == {"kp", "ki", "kd"}                       # nothing extra unless asked for
+    snip = config_snippet({"kp": 1.0, "ki": 0.0, "kd": 0.04, "lookahead": 0.2, "xkp": 2.0})
+    assert "lookahead: 0.2" in snip and "cross_track: {kp: 2" in snip and snip.startswith("heading: {kp: 1,")
+    assert raises(lambda: with_gains(CFG, {"speed": 1.0}))
+    assert raises(lambda: make(start={"kp": 2.5, "ki": 0.0, "kd": 0.15}, names=["lookahead"]))   # no start value for it
+    print(f"  ok  lookahead and cross-track gain: found {r['lookahead']:.2f} m / kp {r['kp']:.2f} / xkp {r['xkp']:.1f} "
+          f"(made-up optimum 0.18 / 1.0 / 1.5), bounds kept, config helpers apply them")
     print("all tuner checks passed")
 
 

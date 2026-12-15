@@ -247,6 +247,14 @@ python3 ros/pid_scan_truth.py --ros-args --params-file ros/cc_robot_params.yaml 
 
 **LiDAR 4. Apply the correction and check it.** Put `heading_scale: 0.955` (the measured ratio) under `pid_path_tracker` and `pid_tuner` in `ros/cc_robot_params.yaml`, or give `-p heading_scale:=0.955` on the command line. The start-up line of the node then ends with `heading correction x0.955`, and the plan of `ros/tune_node.py` says so too. Repeat LiDAR 3 with another log name (for example `outputs/truth_circle_fixed.csv`): `REAL - PID belief` should now be small and the ratio close to 1.0. From then on the run log, the live picture and the tuning scores use the corrected pose, so gains tuned before the correction should be tuned again (section 5).
 
+**LiDAR 5. The mounting angle (only if the position numbers of LiDAR 3 look wrong, or the LiDAR was remounted).** `lidar_yaw` in `ros/cc_robot_params.yaml` says how the LiDAR is turned on the robot (-94.9 degrees, measured by the symbolic team). To measure it: a scan, a straight drive of 1 m (the distance is reliable), a scan:
+```bash
+python3 ros/pid_scan_truth.py --ros-args --params-file ros/cc_robot_params.yaml -p mode:=start
+python3 ros/odom_check.py --ros-args -p mode:=line -p distance:=1.0
+python3 ros/pid_scan_truth.py --ros-args --params-file ros/cc_robot_params.yaml -p mode:=calib
+```
+It prints `LIDAR MOUNT ANGLE: ... deg`: put that number in `lidar_yaw` (the `pid_scan_truth` block). The turn ratio of LiDAR 2 does not depend on this angle.
+
 ---
 
 ## 5. Path smoothing and gain tuning
@@ -276,6 +284,9 @@ At the end it prints, and saves under `outputs/tuning_<date>_<time>.yaml` (on th
 - **Odometry caveat:** the tuning scores the robot against its own wheel odometry. Wheel slip or a wrong wheel size makes that differ from the floor, so the absolute numbers are not floor truth.
 - **The same procedure in the simulator** (no robot): `python3 tools/tune_sim.py`, optionally with a harder simulated robot, `--delay-steps 6 --noise-scale 3 --w-bias 0.05`. With the assumed robot it moves from `kp 2.5, kd 0.15` to about `kp 1.25, kd 0`, which matches the notebook (a small `kd` does not help with a noisy heading). The real robot may give different values.
 
+- **More than `kp` and `kd`:** the tuner can also tune the lookahead (and the cross-track gain). In `config.yaml` set `tuning.tune: [kp, kd, lookahead]` (bounds in `tuning.bounds`) and give `-p max_evals:=40`: a pass over three values costs more evaluations. The simulator suggests that a shorter lookahead (about 0.20 m) with a higher `kp` does better than the present values (`lidar.md`, section 2). Tune again after switching `heading_scale` on (section 4).
+- **Simulator tools:** `tools/tune_sim.py --tune kp,kd,lookahead --odo-turn-gain 1.047 --heading-scale 0.955 --score true` runs the tuning for a robot with the turn flaw, with the correction, scored on the real pose. `tools/calibrate_sim.py results/tune_full.log` fits the simulated robot to a real tuning run (it found noise 0 and about 10 steps of delay), and `tools/sim_search.py` searches values on several variants of that robot. Their results and limits are in `lidar.md`, section 2.
+
 ---
 
 ## 6. Files used
@@ -287,9 +298,10 @@ At the end it prints, and saves under `outputs/tuning_<date>_<time>.yaml` (on th
 | `ros/env.sh` | the environment for every terminal (Humble, CycloneDDS, domain 0): `source ros/env.sh` |
 | `ros/tune_node.py`, `common/tuning.py`, `tools/tune_sim.py` | the online gain tuning (with trips back to the start, and a live stream for `tools/live_plot.py`), the search and scoring it uses, and the same procedure in the simulator |
 | `ros/odom_check.py` | the spin and line test of the odometry against the LiDAR (section 4, LiDAR 2); written by the symbolic team |
-| `ros/pid_scan_truth.py`, `common/scan_compare.py` | scan before and after a PID run: real move against what the PID believed (section 4, LiDAR 3) |
+| `ros/pid_scan_truth.py`, `common/scan_compare.py` | scan before and after a PID run: real move against what the PID believed (section 4, LiDAR 3); `mode:=calib` measures the LiDAR's mounting angle (LiDAR 5) |
 | `common/scan_icp.py`, `common/scan_rotation.py` | the scan matching and the turn between two scans (from the symbolic team); no SLAM, numpy only |
 | `common/odom_correction.py` | `heading_scale`: the correction of the odometry's turns (from the symbolic team), used by `pid_node.py` and `tune_node.py` |
+| `common/sim_eval.py`, `tools/calibrate_sim.py`, `tools/sim_search.py` | the simulated evaluation, the fit of the simulated robot to a real tuning run, and the robust search in the simulator (section 5, `lidar.md`) |
 | `tools/live_plot.py` | the live picture on the Mac (Run 8) |
 | `tools/plot_run.py` | plots a saved run on the Mac (Run 10) |
 | `common/paths.py` | paths from presets or files (CSV or YAML), corner rounding |

@@ -85,8 +85,43 @@ def check_move_helpers():
     print("  ok  move and turn-ratio helpers")
 
 
+def check_simulator_flaw():
+    """The simulator can model the real robot's flaw (robot.odo_turn_gain) and the correction (run(..., heading_scale))."""
+    import copy
+    from common.config import load_config
+    from common.paths import make_path
+    from common.runner import run
+    from controllers.pid import PIDPathTracker
+
+    cfg = load_config()
+    cfg["noise"]["pos_std"] = cfg["noise"]["yaw_std"] = 0.0           # no noise: only the flaw matters
+    cfg["controllers"]["pid"]["v_ref"] = 0.15
+    path = make_path(cfg["paths"]["circle"])                             # radius 0.6 m, starts at the origin
+
+    def closure(gain, scale):
+        c = copy.deepcopy(cfg)
+        c["robot"]["odo_turn_gain"] = gain
+        log = run(PIDPathTracker(c), path, c, start_pose=[0.0, 0.0, 0.0], heading_scale=scale)
+        gap = math.hypot(log["x"][-1], log["y"][-1])                  # how far the REAL robot ends from the start
+        return gap, log
+
+    gap0, log0 = closure(1.0, 1.0)
+    gap1, log1 = closure(1 / 0.955, 1.0)
+    gap2, log2 = closure(1 / 0.955, 0.955)
+    assert gap0 < 0.08, gap0                                           # no flaw: it closes
+    assert gap1 > 0.12, gap1                                           # flaw, no correction: it does not
+    assert gap2 < 0.08, gap2                                           # flaw, corrected: it closes again
+    # what the controller believes is fine in all three cases (that is why the flaw is invisible to the tuning)
+    for log in (log0, log1, log2):
+        assert np.sqrt(np.mean(log["cte_belief"] ** 2)) < 0.08
+    assert np.sqrt(np.mean(log1["cte"] ** 2)) > np.sqrt(np.mean(log1["cte_belief"] ** 2))   # the true error is bigger
+    print(f"  ok  simulator flaw: the real robot ends {100 * gap0:.0f} cm (no flaw), {100 * gap1:.0f} cm (flaw), "
+          f"{100 * gap2:.0f} cm (flaw + heading_scale 0.955) from the start of a circle")
+
+
 if __name__ == "__main__":
     check_move_helpers()
     check_heading_correction()
     check_scan_comparison()
+    check_simulator_flaw()
     print("all LiDAR-check tests passed")

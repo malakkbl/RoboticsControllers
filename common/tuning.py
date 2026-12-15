@@ -19,7 +19,9 @@ import time
 import numpy as np
 import yaml
 
-GAIN_NAMES = ("kp", "ki", "kd")
+GAIN_NAMES = ("kp", "ki", "kd")                 # the heading PID gains (controllers.pid.heading)
+EXTRA_NAMES = ("lookahead", "xkp")              # also tunable: the lookahead in m, and the cross-track gain (cross_track.kp)
+TUNABLE = GAIN_NAMES + EXTRA_NAMES
 
 
 def get_gains(cfg):
@@ -27,10 +29,30 @@ def get_gains(cfg):
     return {k: float(cfg["controllers"]["pid"]["heading"][k]) for k in GAIN_NAMES}
 
 
+def get_params(cfg, names=()):
+    """The heading gains, plus the extra tunable values listed in `names` ('lookahead', 'xkp'): the START of a tuning."""
+    pid = cfg["controllers"]["pid"]
+    p = get_gains(cfg)
+    if "lookahead" in names:
+        p["lookahead"] = float(pid["lookahead"])
+    if "xkp" in names:
+        p["xkp"] = float(pid["cross_track"]["kp"])
+    return p
+
+
 def with_gains(cfg, gains, v_ref=None):
-    """A copy of `cfg` with the given heading gains (and optionally another cruise speed)."""
+    """A copy of `cfg` with the given tunable values (heading gains, 'lookahead', 'xkp') and optionally another cruise speed."""
     c = copy.deepcopy(cfg)
-    c["controllers"]["pid"]["heading"].update({k: float(v) for k, v in gains.items()})
+    pid = c["controllers"]["pid"]
+    for k, v in gains.items():
+        if k in GAIN_NAMES:
+            pid["heading"][k] = float(v)
+        elif k == "lookahead":
+            pid["lookahead"] = float(v)
+        elif k == "xkp":
+            pid["cross_track"]["kp"] = float(v)
+        else:
+            raise ValueError(f"unknown tunable value {k!r}; choose from {TUNABLE}")
     if v_ref:
         c["controllers"]["pid"]["v_ref"] = float(v_ref)
     return c
@@ -64,8 +86,10 @@ class GainTuner:
         self.bounds = {k: (float(v[0]), float(v[1])) for k, v in bounds.items()}
         self.names = list(names)
         for n in self.names:
-            if n not in GAIN_NAMES:
-                raise ValueError(f"cannot tune {n!r}; choose from {GAIN_NAMES}")
+            if n not in TUNABLE:
+                raise ValueError(f"cannot tune {n!r}; choose from {TUNABLE}")
+            if n not in self.bounds or n not in self.start:
+                raise ValueError(f"{n!r} needs both a start value and bounds")
             lo, hi = self.bounds[n]
             if not lo <= self.start[n] <= hi:
                 raise ValueError(f"starting {n}={self.start[n]} is outside its bounds [{lo}, {hi}]")
@@ -151,8 +175,13 @@ class GainTuner:
 
 
 def config_snippet(gains):
-    """The line to paste under controllers.pid in config.yaml."""
-    return "heading: {kp: %.3g, ki: %.3g, kd: %.3g}" % (gains["kp"], gains["ki"], gains["kd"])
+    """What to paste under controllers.pid in config.yaml (one line; extra values after the heading gains)."""
+    out = "heading: {kp: %.3g, ki: %.3g, kd: %.3g}" % (gains["kp"], gains["ki"], gains["kd"])
+    if "lookahead" in gains:
+        out += "   lookahead: %.3g" % gains["lookahead"]
+    if "xkp" in gains:
+        out += "   cross_track: {kp: %.3g, ki: 0.0, kd: 0.0}" % gains["xkp"]
+    return out
 
 
 def save_result(result, history, file, extra=None):

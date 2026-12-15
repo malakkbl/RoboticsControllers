@@ -11,6 +11,8 @@ robot:
   alpha_max: 3.0             # rad/s^2 (assumed) angular acceleration limit
   w_bias: 0.0                # rad/s constant yaw drift (unequal wheels etc.). 0 = ideal; try 0.05 to test the I term
   cmd_delay_steps: 2         # control steps of command latency (assumed ~66 ms: network + serial)
+  odo_turn_gain: 1.0         # simulator only: the odometry turns this many times what the robot really turns. 1.0 = exact.
+                             #   The real CC robot turns about 4.5 % LESS than its wheels say (LiDAR, symbolic team): 1.047
 
 noise:                       # what the controller "sees" (pose measurement, like /robot_pose)
   pos_std: 0.005             # m   (assumed)
@@ -37,11 +39,14 @@ smoothing:
 # Online (lap-by-lap) tuning of the heading gains, run on the robot by ros/tune_node.py
 # (tools/tune_sim.py runs the same thing in the simulator).
 tuning:
-  tune: [kp, kd]             # which heading gains to tune (any of kp, ki, kd). ki only matters if the robot drifts.
+  tune: [kp, kd]             # what to tune: any of kp, ki, kd (heading gains), lookahead (m), xkp (cross-track gain).
+                             #   ki only matters if the robot drifts. With more values raise max_evals (each pass costs more).
   bounds:                    # hard limits: the tuner never leaves these ranges
     kp: [0.5, 6.0]
     ki: [0.0, 0.5]
     kd: [0.0, 0.5]
+    lookahead: [0.10, 0.50]   # m
+    xkp: [0.0, 6.0]           # cross-track gain (rad/s per m of lateral error); 0 = that loop is off
   paths:                     # shapes driven in EVERY evaluation, in this order (all closed loops: the robot ends where it started)
     circle:  {type: circle, radius: 0.4}
     square:  {type: square, side: 0.8}
