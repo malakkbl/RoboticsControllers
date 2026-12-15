@@ -24,6 +24,10 @@ Parameters (all optional; set with `-p name:=value`):
                                    Empty = outputs/run_<date>_<time>.csv, "off" = do not save. Plot it with tools/plot_run.py
     live_file     ""               a text stream of the run for tools/live_plot.py (reference path + one line per control step,
                                    rewritten at the start of every run). Empty = outputs/live.csv, "off" = do not write it
+    heading_scale 1.0              multiply every heading CHANGE of the odometry by this before the controller sees the pose
+                                   (common/odom_correction.py; distances are kept). The CC robot really turns about 4.5 % less
+                                   than its wheels say: measure it with ros/odom_check.py (Hardware.md, "LiDAR check"), then 0.955.
+                                   1.0 = off. The log, the live picture and /pid/target then use the corrected pose.
     pose_timeout  0.3              s without a new pose before the robot is stopped
     config_file   ""               other config yaml (default: the project's config.yaml)
 
@@ -51,6 +55,7 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 from common.config import load_config
+from common.odom_correction import HeadingCorrection
 from common.paths import make_path, path_from_file, translate_path
 from common.pose_utils import POSE_MSG_TYPES, extract_pose
 from controllers.pid import PIDPathTracker
@@ -67,6 +72,7 @@ class PIDNode(Node):
         self.pose_timeout, self.dry_run = p("pose_timeout", 0.3), p("dry_run", False)
         v_ref, config_file = p("v_ref", 0.0), p("config_file", "")
         corner_radius = p("corner_radius", -1.0)
+        heading_scale = float(self.declare_parameter("heading_scale", 1.0, ParameterDescriptor(dynamic_typing=True)).value)   # `1` or `1.0`
         # dynamic typing: ROS reads `-p log_file:=off` as the boolean False, so accept text and booleans
         log_file = self.declare_parameter("log_file", "", ParameterDescriptor(dynamic_typing=True)).value
         live_file = self.declare_parameter("live_file", "", ParameterDescriptor(dynamic_typing=True)).value
@@ -112,6 +118,7 @@ class PIDNode(Node):
             if not self.log_path.is_absolute():
                 self.log_path = ROOT / self.log_path
 
+        self.corr = HeadingCorrection(heading_scale) if heading_scale != 1.0 else None
         self.pose = None            # latest [x, y, theta]
         self.last_pose_time = None
         self.t0 = None              # set when the run starts (first fresh pose)
@@ -122,7 +129,8 @@ class PIDNode(Node):
             f"pid node ready: pose={pose_topic} ({self.pose_type}) cmd={cmd_topic} "
             f"rate={1 / self.dt:.0f} Hz v_ref={self.cfg['controllers']['pid']['v_ref']} "
             f"path={'file ' + self.path_file if self.path_file else 'preset ' + path_name} "
-            f"frame={self.path_frame}{'  ** DRY RUN: publishing zero **' if self.dry_run else ''}")
+            f"frame={self.path_frame}{'  ** DRY RUN: publishing zero **' if self.dry_run else ''}"
+            f"{f'  heading correction x{heading_scale:g}' if self.corr else ''}")
 
     # ---- input -------------------------------------------------------------------------
     def _on_pose(self, msg):
@@ -134,6 +142,8 @@ class PIDNode(Node):
         if not all(math.isfinite(v) for v in pose):
             self.get_logger().warn("ignoring non-finite pose", throttle_duration_sec=2.0)
             return
+        if self.corr is not None:
+            pose = self.corr.update(pose)
         self.pose = np.array(pose)
         self.last_pose_time = self.get_clock().now()
         header = getattr(msg, "header", None)

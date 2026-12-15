@@ -18,3 +18,13 @@ pid_tuner:
     pose_type: Odometry
     cmd_topic: /cmd_vel
     cmd_stamped: false
+
+# heading_scale = 1.0 means no correction of the odometry's turns (the default of both nodes). The CC robot really turns
+# about 4.5 % less than its wheels say (symbolic team, 2026-12-12: real / odometry = 0.949 ... 0.963). After the LiDAR check
+# of Hardware.md (section 4) confirms it on the PID's own motions, add `heading_scale: 0.955` under pid_path_tracker AND
+# pid_tuner, or give -p heading_scale:=0.955 on the command line.
+pid_scan_truth:                  # ros/pid_scan_truth.py (needs the LiDAR on)
+  ros__parameters:
+    pose_topic: /odometry/filtered
+    pose_type: Odometry
+    lidar_yaw: -94.9             # deg: the LiDAR is mounted turned on the robot (measured by the symbolic team, 2026-12-12)
