@@ -28,6 +28,11 @@ Parameters (`-p name:=value`):
     cmd_topic     /cmd_vel          |
     cmd_stamped   false            /
     corner_radius -1               path corner rounding in m (-1 = smoothing.corner_radius, 0 = off)
+    heading_scale 1.0              multiply every heading CHANGE of the odometry by this before the controller sees the pose
+    heading_scale_right            own factor for right turns (heading_scale is then the left one); not set = the same
+                                   (common/odom_correction.py; distances are kept). The CC robot really turns about 4.5 % less
+                                   than its wheels say: measure it with ros/odom_check.py (Hardware.md, "LiDAR check"), then 0.955.
+                                   1.0 = off. The live picture and the scores then use the corrected pose.
     pose_timeout  0.3              s without a new pose before the robot is stopped
     config_file   ""               other config yaml (default: the project's config.yaml)
 
@@ -53,9 +58,10 @@ from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 from common.config import load_config
+from common.odom_correction import HeadingCorrection
 from common.paths import goal_path, make_path, translate_path
 from common.pose_utils import POSE_MSG_TYPES, extract_pose
-from common.tuning import GainTuner, config_snippet, get_gains, save_result, trial_cost, trial_metrics, with_gains
+from common.tuning import GainTuner, config_snippet, get_params, save_result, trial_cost, trial_metrics, with_gains
 from controllers.pid import PIDPathTracker
 
 
@@ -69,6 +75,10 @@ class TuneNode(Node):
         v_ref, max_evals, shapes = p("v_ref", 0.0), p("max_evals", 0), p("shapes", "")
         result_file, corner_radius, config_file = p("result_file", ""), p("corner_radius", -1.0), p("config_file", "")
         live_file = self.declare_parameter("live_file", "", ParameterDescriptor(dynamic_typing=True)).value   # `off` reads as False
+        heading_scale = float(self.declare_parameter("heading_scale", 1.0, ParameterDescriptor(dynamic_typing=True)).value)
+        right = float(self.declare_parameter("heading_scale_right", -1.0, ParameterDescriptor(dynamic_typing=True)).value)
+        heading_scale_right = right if right > 0 else heading_scale              # not given: same factor both ways
+        self.corr = HeadingCorrection(heading_scale, heading_scale_right) if (heading_scale, heading_scale_right) != (1.0, 1.0) else None
         if self.pose_type not in POSE_MSG_TYPES:
             raise ValueError(f"pose_type must be one of {list(POSE_MSG_TYPES)}, got {self.pose_type!r}")
 
@@ -83,7 +93,7 @@ class TuneNode(Node):
             raise ValueError(f"unknown shape(s) {unknown}; tuning.paths has {list(self.tc['paths'])}")
         self.names = names
         self.shapes = {n: make_path(self.tc["paths"][n], corner_radius=radius) for n in names}
-        self.start_gains = get_gains(self.cfg)
+        self.start_gains = get_params(self.cfg, self.tc["tune"])
         self.tuner = GainTuner(self.start_gains, self.tc["bounds"], self.tc["tune"], self.tc["step"], self.tc["min_step"],
                                self.tc["min_improve"], int(max_evals) or int(self.tc["max_evals"]))
         self.home_tol = max(float(self.tc.get("home_tolerance", 0.10)), 0.06)   # must stay above the 5 cm goal tolerance
@@ -104,6 +114,7 @@ class TuneNode(Node):
             f"      up to {n_eval} evaluations of about {per_eval:.0f} s each = up to {n_eval * per_eval / 60:.0f} min (often fewer)\n"
             f"      abort a shape if > {100 * self.tc['abort_cte']:.0f} cm from the path; stop after {self.tc['max_failures']} failed evaluations in a row\n"
             f"      drives back to the starting position whenever it is more than {100 * self.home_tol:.0f} cm away from it\n"
+            f"      {f'heading correction left x{heading_scale:g} right x{heading_scale_right:g} on the odometry' if self.corr else 'no heading correction (heading_scale 1.0)'}\n"
             f"      result file: {self.result_file}")
         self.finished = self.plan_only
         self.state = "DONE" if self.plan_only else "WAIT"
@@ -133,6 +144,8 @@ class TuneNode(Node):
             self.get_logger().error(f"cannot read pose message: {e}", throttle_duration_sec=2.0)
             return
         if all(math.isfinite(v) for v in pose):
+            if self.corr is not None:
+                pose = self.corr.update(pose)
             self.pose, self.last_pose_s = np.array(pose), self._now()
 
     def _publish(self, v, w):
@@ -239,7 +252,9 @@ class TuneNode(Node):
         self.t0, self.log = now, {"t": [], "cte": [], "w": []}
         self.trial_max = 3.0 * self.path.length / self.v_ref + 10.0
         self.state = "RUN"
-        self._live_open(f"tuning evaluation {self.n_eval + 1}: {name} (kp {self.cand['kp']:.2f} kd {self.cand['kd']:.2f})", self.path)
+        self._live_open(f"tuning evaluation {self.n_eval + 1}: {name} (kp {self.cand['kp']:.2f} kd {self.cand['kd']:.2f}"
+                        + (f" lookahead {self.cand['lookahead']:.2f}" if "lookahead" in self.cand else "")
+                        + (f" xkp {self.cand['xkp']:.2f}" if "xkp" in self.cand else "") + ")", self.path)
         self.get_logger().info(f"  shape {self.shape_i + 1}/{len(self.names)}: {name}")
 
     def _trial_step(self, now):

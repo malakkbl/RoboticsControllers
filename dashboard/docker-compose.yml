@@ -1,0 +1,13 @@
+# Start:  docker compose -f dashboard/docker-compose.yml up --build        then open http://localhost:8080
+name: pid-dashboard
+services:
+  dashboard:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"          # this computer only: the page accepts the robot's password
+    volumes:
+      - ..:/project:ro                 # the project code (sent to the Pi, and used for the preview)
+      - ../paths:/project/paths        # saved and uploaded paths
+      - known_hosts:/data              # remembers the Pi's SSH fingerprint
+volumes:
+  known_hosts:

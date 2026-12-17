@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="page-connect" class="center">
+  <form id="login" class="card">
+    <h1>Connect to the Raspberry Pi</h1>
+    <label>Address <input id="host" required placeholder="192.168.x.x" autocomplete="off"></label>
+    <label>User <input id="user" required autocomplete="off"></label>
+    <label>Password <input id="password" type="password" required autocomplete="off"></label>
+    <button class="primary">Connect</button>
+    <p class="hint">The password stays in memory only while the dashboard runs. Connecting copies your PID code to the Pi.</p>
+    <p id="login-msg" class="msg"></p>
+  </form>
+</section>
+
+<section id="page-choose" class="center" hidden>
+  <div class="card wide">
+    <h1>Choose a controller</h1>
+    <p class="hint">Connected to <b class="who"></b></p>
+    <div class="choices">
+      <button id="choose-pid" class="choice">PID<small>Path tracking</small></button>
+      <button class="choice" disabled>Symbolic<small>Coming soon</small></button>
+      <button class="choice" disabled>RL<small>Coming soon</small></button>
+    </div>
+    <button class="link disconnect">Disconnect</button>
+  </div>
+</section>
+
+<section id="page-pid" hidden>
+  <header>
+    <button class="link" id="back">&larr; Controllers</button>
+    <b>PID path tracking</b>
+    <span class="hint who"></span>
+    <button class="link disconnect">Disconnect</button>
+  </header>
+  <main>
+    <aside>
+      <h2>Path</h2>
+      <p class="hint">Every path starts at the robot and goes the way it faces.</p>
+      <div id="presets" class="list"></div>
+      <h3>My files</h3>
+      <div id="files" class="list"></div>
+      <label class="file">Upload a path file (.csv: one x,y per line)<input id="upload" type="file" accept=".csv,.txt"></label>
+      <h3>Draw</h3>
+      <button id="draw">Draw a path</button>
+      <div id="draw-tools" hidden>
+        <p class="hint">Click on the screen to add points. Up = ahead of the robot.</p>
+        <button id="undo">Undo</button> <button id="clear">Clear</button>
+        <input id="draw-name" placeholder="name"> <button id="save">Save</button>
+      </div>
+    </aside>
+
+    <div id="stage">
+      <canvas id="screen"></canvas>
+      <div id="banner">Choose a path on the left</div>
+      <div id="telemetry"></div>
+    </div>
+
+    <aside>
+      <h2>Robot</h2>
+      <ul class="lights">
+        <li><i id="l-desktop"></i>Desktop half (EKF)</li>
+        <li><i id="l-hardware"></i>Pi half (motors)</li>
+        <li><i id="l-pid"></i>PID node</li>
+      </ul>
+      <button data-robot="start">Start robot</button>
+      <button data-robot="reset">Reset odometry</button>
+      <button data-robot="stop">Stop robot software</button>
+      <p class="hint">The motor power switch cannot be detected: check it yourself.</p>
+      <h2>Run</h2>
+      <p id="path-info" class="hint"></p>
+      <button id="preview" disabled>Preview (simulation)</button>
+      <button id="run" class="primary" disabled>Run on the robot</button>
+      <button id="stop" class="stop">STOP<small>Esc or Space</small></button>
+      <p id="settings" class="hint"></p>
+      <h3>Log <button class="link" data-log="desktop">desktop</button> <button class="link" data-log="hardware">Pi</button></h3>
+      <pre id="log"></pre>
+    </aside>
+  </main>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -8,13 +8,20 @@
 # and the joystick on /cmd_vel_joy (priority 100) overrides it.
 pid_path_tracker:
   ros__parameters:
+    heading_scale: 0.940         # left turns  } measured with the LiDAR on this robot (2026-12-16), see lidar.md
+    heading_scale_right: 0.961   # right turns }
     pose_topic: /odometry/filtered
     pose_type: Odometry
     cmd_topic: /cmd_vel
     cmd_stamped: false
 pid_tuner:
   ros__parameters:
+    heading_scale: 0.940         # left turns  } measured with the LiDAR on this robot (2026-12-16), see lidar.md
+    heading_scale_right: 0.961   # right turns }
     pose_topic: /odometry/filtered
     pose_type: Odometry
     cmd_topic: /cmd_vel
     cmd_stamped: false
+
+# heading_scale corrects the odometry's turns (1.0 = no correction, the default of both nodes). heading_scale_right,
+# if given, is used for right turns and heading_scale for left turns only.

@@ -13,6 +13,7 @@ How to run `controllers/pid.py` on the real robot from a Mac, over SSH: set it u
   - **Desktop half** (`desktop.launch.py`, from `CC_ros2_ws.zip`, built in `~/cc_desktop/CC_ros2_ws`): the robot description, the EKF (`/odometry/filtered`), the command mux, the joystick, and optionally SLAM and RViz. The professor's README says "on the laptop" and means a Linux machine with ROS 2 Humble. A MacBook cannot run it, so it runs **on the Pi itself, without SLAM and RViz**.
 - **Our node publishes to `/cmd_vel`.** `twist_mux` forwards it to `/diff_cont/cmd_vel_unstamped` (priority 50). The joystick (`/cmd_vel_joy`, priority 100) overrides it, **if a joystick is connected and the desktop half is started with `joy:=true`**.
 - **Our node reads the pose from `/odometry/filtered`** (`Odometry`, 30 Hz, frame `odom`, wheel-only EKF). Its origin (0, 0, yaw 0) is where the robot stood when the EKF started. It is **not** `/robot_pose`: that comes from the TF `map -> base_link`, which only exists when SLAM runs, and SLAM needs the LiDAR, which is not connected. `/robot_pose` would also arrive at only 10 Hz, which distorts the derivative term of the controller.
+- **The PID does not use the LiDAR:** it only uses the wheel-odometry pose. The LiDAR is only used by the tools of section 4, to measure how wrong that odometry is.
 - Everything uses **CycloneDDS** and the same `ROS_DOMAIN_ID` (0). `source ros/env.sh` sets this up in every terminal.
 - The **two halves contain a package with the same name** (`articubot_one`). Never source both workspaces in one terminal: each half gets its own terminal.
 - The pose is wheel odometry: the robot's own belief, which drifts and depends on the wheel dimensions. Good for comparing gains; absolute centimetre numbers are not floor truth.
@@ -104,7 +105,7 @@ source ~/malak_pid/ros/env.sh
 source ~/Desktop/Robotics/robot_lab_ws_wheel_odometry_only/robot_lab_ws/install/setup.bash
 ros2 launch articubot_one hardware.launch.py lidar:=false
 ```
-`lidar:=false` is required: without a LiDAR on `/dev/ttyUSB0` the launch shuts itself down. Expected: "Waiting for the laptop robot_description" until terminal 1 is up, then `Successfully configured! / activated!` for `RealRobot`, then `Configured and activated joint_broad` and `diff_cont`. The warning "Could not enable FIFO RT scheduling" is harmless. **Check that the robot's motor power is switched on:** the Arduino is powered over USB, so the software reports "activated" even when the motors have no power.
+`lidar:=false` is needed **only when no LiDAR is connected**: without a LiDAR on `/dev/ttyUSB0` the launch shuts itself down. With the LiDAR connected, launch without the flag: the PID ignores the LiDAR either way, and the LiDAR check of section 4 needs it on. Expected: "Waiting for the laptop robot_description" until terminal 1 is up, then `Successfully configured! / activated!` for `RealRobot`, then `Configured and activated joint_broad` and `diff_cont`. The warning "Could not enable FIFO RT scheduling" is harmless. **Check that the robot's motor power is switched on:** the Arduino is powered over USB, so the software reports "activated" even when the motors have no power.
 
 **Run 5. Terminal 3: yours. Set it up and check that everything works**
 ```bash
@@ -118,6 +119,12 @@ ros2 topic echo /odometry/filtered --once | head -20    # frame_id: odom, child_
 ros2 topic info /cmd_vel -v                     # Subscription count 1 (twist_mux), Publisher count 0 until we publish
 ```
 Something missing? See "Troubleshooting".
+
+**Run 5b. Which way is the front?** (needed before mounting the LiDAR, or whenever in doubt). On the floor, with about 0.6 m free all around. Watch the robot: **the side that leads is the front.** It drives at most about 45 cm and stops by itself:
+```bash
+ros2 topic pub -r 10 -t 30 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.15}}"
+```
+Put a piece of tape on the front so you do not have to check again.
 
 **Run 6. Wheels lifted: check the chain** (the first time, and after any change to the robot or the code). Lift the robot so the wheels spin freely. In the air the encoders still count, so the odometry still moves.
 
@@ -200,6 +207,9 @@ ros2 daemon stop; ros2 daemon start                                          # c
 | `source /opt/ros/<distro>/setup.bash`: "No such file" | `<distro>` is a placeholder | the real name is `humble` (or just `source ros/env.sh`) |
 | `ros2 node list` empty, only `/parameter_events` and `/rosout` in the topic list | nothing is running | start the two halves (Run 3 and 4) |
 | Hardware launch finds no `/dev/ttyUSB0` and shuts down | the LiDAR is not connected | `lidar:=false` |
+| `odom_check.py` / `pid_scan_truth.py`: "only N LiDAR points", or "waiting: ... scans 0/10" | the LiDAR driver is not running, or `/scan` is silent | launch the Pi half **without** `lidar:=false`; check `ls /dev/ttyUSB0` and `timeout 6 ros2 topic hz /scan` (about 10 Hz) |
+| `pid_scan_truth.py`: "the robot is still moving: waiting" for ever | the odometry jitters more than `still_tol` (5 mm) while the robot stands still | wait a moment; or `-p still_tol:=0.02` |
+| `pid_scan_truth.py`: "NOT TRUSTWORTHY" | the scans match badly: someone moved in the room, or the robot was moved by hand between the scans | repeat both scans with the room empty and the robot untouched |
 | Serial port: permission denied | user not in `dialout` | Setup 2 |
 | `executable 'tf_to_pose.py' not found on the libexec directory` | the executable bit is lost when unpacking the zip, and the build is a symlink install | `chmod +x src/*/scripts/*.py` (Setup 4), no rebuild |
 | After a crashed launch, `pgrep` shows `ekf_node` / `twist_mux` | the launch crashed after starting them | `kill <pid>`, then relaunch; also `ros2 daemon stop; ros2 daemon start` |
@@ -214,7 +224,48 @@ ros2 daemon stop; ros2 daemon start                                          # c
 
 ---
 
-## 4. Path smoothing and gain tuning
+## 4. Checking the odometry against the LiDAR (optional)
+
+The PID only knows the pose from the wheel odometry. The symbolic team measured with the LiDAR (12 Dec, on their floor) that the CC robot **turns about 4.5 % less than its wheels say** (real / odometry = 0.949 to 0.963 for every kind of turn, both directions); straight distances are right. A circle that is 360 degrees in the odometry is then about 344 degrees in reality, so the real path does not close (the real robot ends about 10 to 20 cm short of its start, depending on the circle). The PID does not use the LiDAR while it drives: the LiDAR is only used here, to measure the error. `heading_scale` then corrects the PID's pose without it (`common/odom_correction.py`: every heading change of the odometry is multiplied by the factor, the distances are kept).
+
+**Needs:** the LiDAR connected, the Pi half launched **without** `lidar:=false` (Run 4), the robot with at least 1.5 m free around it, nobody walking in the room during a scan, and the robot standing still for each scan. The measured factor belongs to this robot and this floor: measure again if either changes.
+
+**Mounting the LiDAR** (only if it is not on the robot). Find the front first (Run 5b). Stop terminal 2 (Ctrl+C), mount the LiDAR above the middle of the robot with its arrow towards the front, plug it in, and start terminal 2 again without `lidar:=false`. Then do LiDAR 1, **then LiDAR 5**, then LiDAR 2 to 4: the angle in the settings (`lidar_yaw`) was measured for one mounting, so it is wrong for a new one. The arrow is only a guide; LiDAR 5 measures the real angle. The symbolic controller's settings use the same angle, so tell that team if you move the LiDAR.
+
+**LiDAR 1. Check that the LiDAR works** (terminal 3):
+```bash
+ls /dev/ttyUSB0                         # the LiDAR's serial port exists
+timeout 6 ros2 topic hz /scan           # about 10 Hz
+```
+
+**LiDAR 2. The turn ratio on the PID's own circle motion.** The robot drives one circle of 0.8 m diameter (0.15 m/s, 0.375 rad/s, the motion of the tuning circle) and stops when the odometry says one full turn. It commands the robot itself (no PID); Ctrl+C stops it. Both directions; floats are required (`1.0`, not `1`):
+```bash
+python3 ros/odom_check.py --ros-args -p mode:=spin -p turns:=1.0 -p w:=0.375 -p v_spin:=0.15     # counter-clockwise
+python3 ros/odom_check.py --ros-args -p mode:=spin -p turns:=1.0 -p w:=-0.375 -p v_spin:=0.15    # clockwise
+```
+Look for the line `real / odometry = 0.9xx` (the match quality should be below 5 cm). A value around 0.95 to 0.96 confirms the factor.
+
+**LiDAR 3. Real against believed, on a whole PID shape.** A scan before the run, the PID run with a run log, a scan after. The end step takes up to about 30 s on the Pi.
+```bash
+python3 ros/pid_scan_truth.py --ros-args --params-file ros/cc_robot_params.yaml -p mode:=start
+python3 ros/pid_node.py --ros-args --params-file ros/cc_robot_params.yaml -p path_name:=circle -p v_ref:=0.15 -p log_file:=outputs/truth_circle.csv
+python3 ros/pid_scan_truth.py --ros-args --params-file ros/cc_robot_params.yaml -p mode:=end -p run_log:=outputs/truth_circle.csv -p turns:=1.0
+```
+`turns` is the number of whole counter-clockwise turns the shape makes: 1.0 for the circle and the square, 0.0 for the figure-8, -1.0 for a clockwise circle. The report shows the real move (LiDAR), what the PID believed (from the run log) and the raw odometry, measured from the start pose: ahead, to the left, and turned. `REAL - PID belief` is the error of what the PID believed. For a circle, `real turn / believed turn` is the same ratio as in LiDAR 2. The tool says `NOT TRUSTWORTHY` if the two scans match badly; `outputs/pid_scan_start.npz` holds the start scan.
+
+**LiDAR 4. Apply the correction and check it.** Put `heading_scale: 0.955` (the measured ratio) under `pid_path_tracker` and `pid_tuner` in `ros/cc_robot_params.yaml`, or give `-p heading_scale:=0.955` on the command line. The start-up line of the node then ends with `heading correction x0.955`, and the plan of `ros/tune_node.py` says so too. Repeat LiDAR 3 with another log name (for example `outputs/truth_circle_fixed.csv`): `REAL - PID belief` should now be small and the ratio close to 1.0. From then on the run log, the live picture and the tuning scores use the corrected pose, so gains tuned before the correction should be tuned again (section 5). If paths that turn only one way are fine but the figure-8 (which turns both ways) still ends off, left and right turns need their own factor: `heading_scale` for left turns and `heading_scale_right` for right turns.
+
+**LiDAR 5. The mounting angle (required after mounting or moving the LiDAR, before LiDAR 3; otherwise only if the position numbers of LiDAR 3 look wrong).** `lidar_yaw` in `ros/cc_robot_params.yaml` says how the LiDAR is turned on the robot (1.1 degrees, measured with the arrow mounted forward). To measure it: a scan, a straight drive of 1 m (the distance is reliable), a scan:
+```bash
+python3 ros/pid_scan_truth.py --ros-args --params-file ros/cc_robot_params.yaml -p mode:=start
+python3 ros/odom_check.py --ros-args -p mode:=line -p distance:=1.0
+python3 ros/pid_scan_truth.py --ros-args --params-file ros/cc_robot_params.yaml -p mode:=calib
+```
+It prints `LIDAR MOUNT ANGLE: ... deg`: put that number in `lidar_yaw` (the `pid_scan_truth` block). The turn ratio of LiDAR 2 does not depend on this angle.
+
+---
+
+## 5. Path smoothing and gain tuning
 
 ### Path smoothing
 Sharp corners are replaced by circular arcs before the controller sees the path (`smoothing.corner_radius` in `config.yaml`, 0.2 m; 0 turns it off). Start and end points never move, and smooth curves (circle, figure-8) are left alone. Why 0.2 m: at cruise speed the robot's tightest turn is about `v_ref / w_max` = 0.18 m.
@@ -241,9 +292,12 @@ At the end it prints, and saves under `outputs/tuning_<date>_<time>.yaml` (on th
 - **Odometry caveat:** the tuning scores the robot against its own wheel odometry. Wheel slip or a wrong wheel size makes that differ from the floor, so the absolute numbers are not floor truth.
 - **The same procedure in the simulator** (no robot): `python3 tools/tune_sim.py`, optionally with a harder simulated robot, `--delay-steps 6 --noise-scale 3 --w-bias 0.05`. With the assumed robot it moves from `kp 2.5, kd 0.15` to about `kp 1.25, kd 0`, which matches the notebook (a small `kd` does not help with a noisy heading). The real robot may give different values.
 
+- **More than `kp` and `kd`:** the tuner can also tune the lookahead (and the cross-track gain). In `config.yaml` set `tuning.tune: [kp, kd, lookahead]` (bounds in `tuning.bounds`) and give `-p max_evals:=40`: a pass over three values costs more evaluations. The simulator suggests that a shorter lookahead (about 0.20 m) with a higher `kp` does better than the present values (`lidar.md`, section 2). Tune again after switching `heading_scale` on (section 4).
+- **Simulator tools:** `tools/tune_sim.py --tune kp,kd,lookahead --odo-turn-gain 1.047 --heading-scale 0.955 --score true` runs the tuning for a robot with the turn flaw, with the correction, scored on the real pose. `tools/calibrate_sim.py results/tune_full.log` fits the simulated robot to a real tuning run (it found noise 0 and about 10 steps of delay), and `tools/sim_search.py` searches values on several variants of that robot. Their results and limits are in `lidar.md`, section 2.
+
 ---
 
-## 5. Files used
+## 6. Files used
 
 | File | What it is |
 |---|---|
@@ -251,6 +305,11 @@ At the end it prints, and saves under `outputs/tuning_<date>_<time>.yaml` (on th
 | `ros/cc_robot_params.yaml` | the settings for this robot: pose from `/odometry/filtered` (`Odometry`), commands to `/cmd_vel`. Use with `--params-file`. |
 | `ros/env.sh` | the environment for every terminal (Humble, CycloneDDS, domain 0): `source ros/env.sh` |
 | `ros/tune_node.py`, `common/tuning.py`, `tools/tune_sim.py` | the online gain tuning (with trips back to the start, and a live stream for `tools/live_plot.py`), the search and scoring it uses, and the same procedure in the simulator |
+| `ros/odom_check.py` | the spin and line test of the odometry against the LiDAR (section 4, LiDAR 2); written by the symbolic team |
+| `ros/pid_scan_truth.py`, `common/scan_compare.py` | scan before and after a PID run: real move against what the PID believed (section 4, LiDAR 3); `mode:=calib` measures the LiDAR's mounting angle (LiDAR 5) |
+| `common/scan_icp.py`, `common/scan_rotation.py` | the scan matching and the turn between two scans (from the symbolic team); no SLAM, numpy only |
+| `common/odom_correction.py` | `heading_scale`: the correction of the odometry's turns (from the symbolic team), used by `pid_node.py` and `tune_node.py` |
+| `common/sim_eval.py`, `tools/calibrate_sim.py`, `tools/sim_search.py` | the simulated evaluation, the fit of the simulated robot to a real tuning run, and the robust search in the simulator (section 5, `lidar.md`) |
 | `tools/live_plot.py` | the live picture on the Mac (Run 8) |
 | `tools/plot_run.py` | plots a saved run on the Mac (Run 10) |
 | `common/paths.py` | paths from presets or files (CSV or YAML), corner rounding |
