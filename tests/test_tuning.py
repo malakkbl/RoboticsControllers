@@ -18,7 +18,7 @@ START = {"kp": 4.0, "ki": 0.0, "kd": 0.3}
 
 
 def make(start=START, **kw):
-    args = dict(start=start, bounds=TCFG["bounds"], names=TCFG["tune"], step=TCFG["step"], min_step=TCFG["min_step"],
+    args = dict(start=start, bounds=TCFG["bounds"], names=["kp", "kd"], step=TCFG["step"], min_step=TCFG["min_step"],
                 min_improve=TCFG["min_improve"], max_evals=TCFG["max_evals"])
     args.update(kw)
     return GainTuner(**args)
@@ -150,9 +150,9 @@ def main():
     assert 0.12 < r["lookahead"] < 0.26 and 0.5 < r["kp"] < 1.6 and r["xkp"] > 0.5, r
     for g, _ in t.history:
         assert 0.10 - 1e-9 <= g["lookahead"] <= 0.50 + 1e-9 and 0 <= g["xkp"] <= 6.0 + 1e-9 and g["kd"] == 0.15
-    c3 = with_gains(CFG, {"kp": 1.0, "lookahead": 0.2, "xkp": 2.0})
-    assert c3["controllers"]["pid"]["lookahead"] == 0.2 and c3["controllers"]["pid"]["cross_track"]["kp"] == 2.0
-    assert c3["controllers"]["pid"]["heading"]["kp"] == 1.0 and CFG["controllers"]["pid"]["lookahead"] != 0.2
+    c3 = with_gains(CFG, {"kp": 1.0, "lookahead": 0.22, "xkp": 2.0})
+    assert c3["controllers"]["pid"]["lookahead"] == 0.22 and c3["controllers"]["pid"]["cross_track"]["kp"] == 2.0
+    assert c3["controllers"]["pid"]["heading"]["kp"] == 1.0 and CFG["controllers"]["pid"]["lookahead"] != 0.22
     assert get_params(CFG, ["lookahead", "xkp"])["lookahead"] == CFG["controllers"]["pid"]["lookahead"]
     assert set(get_params(CFG, ["kp", "kd"])) == {"kp", "ki", "kd"}                       # nothing extra unless asked for
     snip = config_snippet({"kp": 1.0, "ki": 0.0, "kd": 0.04, "lookahead": 0.2, "xkp": 2.0})

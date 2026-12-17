@@ -49,6 +49,11 @@ def check_heading_correction():
     assert abs(line[-1][0] - 0.99) < 1e-9 and abs(line[-1][1]) < 1e-12 and line[-1][2] == 0.0
     c3 = HeadingCorrection(0.955)
     assert c3.update((2.0, -1.0, 0.7)) == (2.0, -1.0, 0.7)
+    # separate factors: the first is used for left turns only, the second for right turns; straight steps keep both
+    both = HeadingCorrection(0.9, 0.8)
+    both.update((0.0, 0.0, 0.0))
+    assert abs(both.update((0.0, 0.0, 0.1))[2] - 0.09) < 1e-12                      # +0.1 rad left
+    assert abs(both.update((0.0, 0.0, 0.0))[2] - (0.09 - 0.08)) < 1e-12             # -0.1 rad right
     print(f"  ok  heading correction: the uncorrected circle misses closing by {100 * gap:.0f} cm; corrected = true to 1e-6")
 
 

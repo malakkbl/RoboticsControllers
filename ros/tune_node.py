@@ -29,6 +29,7 @@ Parameters (`-p name:=value`):
     cmd_stamped   false            /
     corner_radius -1               path corner rounding in m (-1 = smoothing.corner_radius, 0 = off)
     heading_scale 1.0              multiply every heading CHANGE of the odometry by this before the controller sees the pose
+    heading_scale_right            own factor for right turns (heading_scale is then the left one); not set = the same
                                    (common/odom_correction.py; distances are kept). The CC robot really turns about 4.5 % less
                                    than its wheels say: measure it with ros/odom_check.py (Hardware.md, "LiDAR check"), then 0.955.
                                    1.0 = off. The live picture and the scores then use the corrected pose.
@@ -75,7 +76,9 @@ class TuneNode(Node):
         result_file, corner_radius, config_file = p("result_file", ""), p("corner_radius", -1.0), p("config_file", "")
         live_file = self.declare_parameter("live_file", "", ParameterDescriptor(dynamic_typing=True)).value   # `off` reads as False
         heading_scale = float(self.declare_parameter("heading_scale", 1.0, ParameterDescriptor(dynamic_typing=True)).value)
-        self.corr = HeadingCorrection(heading_scale) if heading_scale != 1.0 else None
+        right = float(self.declare_parameter("heading_scale_right", -1.0, ParameterDescriptor(dynamic_typing=True)).value)
+        heading_scale_right = right if right > 0 else heading_scale              # not given: same factor both ways
+        self.corr = HeadingCorrection(heading_scale, heading_scale_right) if (heading_scale, heading_scale_right) != (1.0, 1.0) else None
         if self.pose_type not in POSE_MSG_TYPES:
             raise ValueError(f"pose_type must be one of {list(POSE_MSG_TYPES)}, got {self.pose_type!r}")
 
@@ -111,7 +114,7 @@ class TuneNode(Node):
             f"      up to {n_eval} evaluations of about {per_eval:.0f} s each = up to {n_eval * per_eval / 60:.0f} min (often fewer)\n"
             f"      abort a shape if > {100 * self.tc['abort_cte']:.0f} cm from the path; stop after {self.tc['max_failures']} failed evaluations in a row\n"
             f"      drives back to the starting position whenever it is more than {100 * self.home_tol:.0f} cm away from it\n"
-            f"      {f'heading correction x{heading_scale:g} on the odometry' if self.corr else 'no heading correction (heading_scale 1.0)'}\n"
+            f"      {f'heading correction left x{heading_scale:g} right x{heading_scale_right:g} on the odometry' if self.corr else 'no heading correction (heading_scale 1.0)'}\n"
             f"      result file: {self.result_file}")
         self.finished = self.plan_only
         self.state = "DONE" if self.plan_only else "WAIT"

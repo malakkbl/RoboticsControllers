@@ -120,6 +120,12 @@ ros2 topic info /cmd_vel -v                     # Subscription count 1 (twist_mu
 ```
 Something missing? See "Troubleshooting".
 
+**Run 5b. Which way is the front?** (needed before mounting the LiDAR, or whenever in doubt). On the floor, with about 0.6 m free all around. Watch the robot: **the side that leads is the front.** It drives at most about 45 cm and stops by itself:
+```bash
+ros2 topic pub -r 10 -t 30 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.15}}"
+```
+Put a piece of tape on the front so you do not have to check again.
+
 **Run 6. Wheels lifted: check the chain** (the first time, and after any change to the robot or the code). Lift the robot so the wheels spin freely. In the air the encoders still count, so the odometry still moves.
 
 *6a. Manual commands.* `-t 30` sends 30 messages at 10 Hz (about 3 s) and the command ends by itself; the mux and the motor driver also time out after 0.5 s. Do **not** use `timeout N` instead: `ros2` takes a second or two to start on the Pi, so `timeout 2` kills the command before it sends anything. You should see `publisher: beginning loop` and `publishing #1: ...`.
@@ -224,6 +230,8 @@ The PID only knows the pose from the wheel odometry. The symbolic team measured 
 
 **Needs:** the LiDAR connected, the Pi half launched **without** `lidar:=false` (Run 4), the robot with at least 1.5 m free around it, nobody walking in the room during a scan, and the robot standing still for each scan. The measured factor belongs to this robot and this floor: measure again if either changes.
 
+**Mounting the LiDAR** (only if it is not on the robot). Find the front first (Run 5b). Stop terminal 2 (Ctrl+C), mount the LiDAR above the middle of the robot with its arrow towards the front, plug it in, and start terminal 2 again without `lidar:=false`. Then do LiDAR 1, **then LiDAR 5**, then LiDAR 2 to 4: the angle in the settings (`lidar_yaw`) was measured for one mounting, so it is wrong for a new one. The arrow is only a guide; LiDAR 5 measures the real angle. The symbolic controller's settings use the same angle, so tell that team if you move the LiDAR.
+
 **LiDAR 1. Check that the LiDAR works** (terminal 3):
 ```bash
 ls /dev/ttyUSB0                         # the LiDAR's serial port exists
@@ -245,9 +253,9 @@ python3 ros/pid_scan_truth.py --ros-args --params-file ros/cc_robot_params.yaml 
 ```
 `turns` is the number of whole counter-clockwise turns the shape makes: 1.0 for the circle and the square, 0.0 for the figure-8, -1.0 for a clockwise circle. The report shows the real move (LiDAR), what the PID believed (from the run log) and the raw odometry, measured from the start pose: ahead, to the left, and turned. `REAL - PID belief` is the error of what the PID believed. For a circle, `real turn / believed turn` is the same ratio as in LiDAR 2. The tool says `NOT TRUSTWORTHY` if the two scans match badly; `outputs/pid_scan_start.npz` holds the start scan.
 
-**LiDAR 4. Apply the correction and check it.** Put `heading_scale: 0.955` (the measured ratio) under `pid_path_tracker` and `pid_tuner` in `ros/cc_robot_params.yaml`, or give `-p heading_scale:=0.955` on the command line. The start-up line of the node then ends with `heading correction x0.955`, and the plan of `ros/tune_node.py` says so too. Repeat LiDAR 3 with another log name (for example `outputs/truth_circle_fixed.csv`): `REAL - PID belief` should now be small and the ratio close to 1.0. From then on the run log, the live picture and the tuning scores use the corrected pose, so gains tuned before the correction should be tuned again (section 5).
+**LiDAR 4. Apply the correction and check it.** Put `heading_scale: 0.955` (the measured ratio) under `pid_path_tracker` and `pid_tuner` in `ros/cc_robot_params.yaml`, or give `-p heading_scale:=0.955` on the command line. The start-up line of the node then ends with `heading correction x0.955`, and the plan of `ros/tune_node.py` says so too. Repeat LiDAR 3 with another log name (for example `outputs/truth_circle_fixed.csv`): `REAL - PID belief` should now be small and the ratio close to 1.0. From then on the run log, the live picture and the tuning scores use the corrected pose, so gains tuned before the correction should be tuned again (section 5). If paths that turn only one way are fine but the figure-8 (which turns both ways) still ends off, left and right turns need their own factor: `heading_scale` for left turns and `heading_scale_right` for right turns.
 
-**LiDAR 5. The mounting angle (only if the position numbers of LiDAR 3 look wrong, or the LiDAR was remounted).** `lidar_yaw` in `ros/cc_robot_params.yaml` says how the LiDAR is turned on the robot (-94.9 degrees, measured by the symbolic team). To measure it: a scan, a straight drive of 1 m (the distance is reliable), a scan:
+**LiDAR 5. The mounting angle (required after mounting or moving the LiDAR, before LiDAR 3; otherwise only if the position numbers of LiDAR 3 look wrong).** `lidar_yaw` in `ros/cc_robot_params.yaml` says how the LiDAR is turned on the robot (1.1 degrees, measured with the arrow mounted forward). To measure it: a scan, a straight drive of 1 m (the distance is reliable), a scan:
 ```bash
 python3 ros/pid_scan_truth.py --ros-args --params-file ros/cc_robot_params.yaml -p mode:=start
 python3 ros/odom_check.py --ros-args -p mode:=line -p distance:=1.0
