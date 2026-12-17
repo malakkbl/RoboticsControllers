@@ -1,0 +1,11 @@
+# Adds the pretend Pi. In the dashboard connect to  address: fakepi   user: x   password: fake-pi
+services:
+  fakepi:
+    build:
+      context: ./test
+      dockerfile: Dockerfile.fakepi
+  dashboard:
+    environment:
+      DASH_DESKTOP_CMD: "cd ~/malak_pid && python3 ros/fake_robot.py desktop.launch.py --ros-args -p pose_type:=Odometry -p pose_topic:=/odometry/filtered"
+      DASH_HARDWARE_CMD: "bash -c 'exec -a hardware.launch.py sleep infinity'"
+      DASH_KNOWN_HOSTS: /tmp/known_hosts

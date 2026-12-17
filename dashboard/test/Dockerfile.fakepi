@@ -1,0 +1,6 @@
+# A pretend Pi for testing the dashboard: SSH, tmux and ROS 2, with ros/fake_robot.py as the robot.
+FROM ros:humble-ros-base
+RUN apt-get update && apt-get install -y --no-install-recommends openssh-server tmux procps python3-numpy python3-yaml \
+      ros-humble-rmw-cyclonedds-cpp && rm -rf /var/lib/apt/lists/*
+RUN useradd -m -s /bin/bash x && echo 'x:fake-pi' | chpasswd && mkdir -p /run/sshd
+CMD ["/usr/sbin/sshd", "-D"]

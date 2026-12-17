@@ -53,6 +53,7 @@ from rcl_interfaces.msg import ParameterDescriptor
 from geometry_msgs.msg import PointStamped, PoseStamped, Twist, TwistStamped
 from nav_msgs.msg import Path as PathMsg
 from rclpy.node import Node
+from rclpy.signals import SignalHandlerOptions
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 
 from common.config import load_config
@@ -287,7 +288,8 @@ class PIDNode(Node):
 
 
 def main():
-    rclpy.init()
+    # Python (not rclpy) handles Ctrl+C: rclpy would close ROS first, and the final zero speed and the log would be lost
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = PIDNode()
     try:
         while rclpy.ok() and not node.finished:
