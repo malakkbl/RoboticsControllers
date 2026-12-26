@@ -7,7 +7,9 @@ All commands run on the Pi, in the folder that holds this repo (written `~/symbo
 
 - **Start anywhere.** Put the robot down anywhere in the grid, facing any way. It compares what the LiDAR sees with a map of the
   room, finds its cell and heading, then follows the signs. If it isn't sure where it is, it says why and doesn't move.
-- **Smooth driving.** It no longer stops after every move, only about every 4 moves, for a LiDAR fix.
+- **Drives smoothly.** 20 to 25 stops instead of about 60, for a LiDAR fix about every 4 moves.
+- **Stops well inside T.** Once in T it goes closer to the middle. In our 4 runs it stopped, by its own LiDAR position, 1 to 5 cm
+  from the middle (before, it stopped near a corner of T).
 
 The model, the moves and the signs (the synthesis) did not change.
 
@@ -50,25 +52,44 @@ python3 ros/symbolic_smooth.py --ros-args --params-file ros/cc_symbolic_params.y
 ```
 Ctrl+C stops the robot. Use new log names if you want to keep the old logs.
 
-## 4. New room, new grid, or the LiDAR moved
+## 4. Demo day, new room, new grid, or the LiDAR moved
 
-Do only what applies, in this order:
+Do only what applies, in this order, with windows 1 and 2 running. In a new room, that is all of it.
 
-1. **New grid or task:** edit `controllers/symbolic/problem.yaml`. The next start computes new signs (a few minutes on the Pi).
-2. **The LiDAR was re-stuck:** measure its angle again. Needs 1.5 m free ahead; the robot drives 1 m and saves the angle.
-   This command has only been tested in simulation; the older 3-step method is in the first handover, section 3, step E.
+**a. New grid or task.** Edit `controllers/symbolic/problem.yaml`. The next start computes new signs (a few minutes on the Pi), so
+start it once before your turn.
+
+**b. The LiDAR was taken off or turned: arrow, then angle.**
+1. Stick it back with the **arrow on top pointing forward**, towards the small red wheel (the front of the robot).
+2. By hand it is never exactly straight, and 1 or 2 degrees already shift the position. So let the robot measure the angle. It
+   needs 1.5 m free ahead, any floor. It drives 1 m and saves the angle by itself in `ros/cc_symbolic_params.yaml`, or says NOT SAVED and why.
    ```
    python3 ros/lidar_mount.py --ros-args --params-file ros/cc_symbolic_params.yaml
    ```
-3. **New room, the grid or big furniture moved, or the LiDAR was re-stuck:** make the room map again. The robot is placed in the
-   4 corner cells, one after the other, then makes 3 quarter turns by itself.
-   ```
-   python3 ros/room_setup.py
-   ```
-4. **Check it** in 2 or 3 cells. The robot doesn't move, it only says where it thinks it is:
-   ```
-   python3 ros/room_setup.py --ros-args -p mode:=where
-   ```
+   **Not yet tried on the real robot, only in simulation.** The 3-step method that did work on it (it gave 0.5 deg) is step E of
+   section 3 in the first handover; there you write the angle in the 2 `lidar_yaw` lines yourself.
+
+**c. New room, the grid or big furniture moved, or b was done: the 4-corner setup.** This is how the robot learns the room, and
+where the grid lies in it.
+```
+python3 ros/room_setup.py
+```
+It asks for 4 corner cells, one after the other. Each time: put the round plate in the middle of the cell, press Enter, step back.
+
+| | Cell (col, row) | Nose |
+|---|---|---|
+| 1 | S, (0, 0) | along the bottom edge, away from S |
+| 2 | other end of the bottom edge, (7, 0) | same as 1, just carry it over |
+| 3 | the corner above it, (7, 5) = T | back along the top edge, towards the S side |
+| 4 | last corner, above S, (0, 5). This is **not** B | same as 3, just carry it over |
+
+The nose can be 20 deg off, but the middle should be good to 1 cm. After corner 4 it makes 3 quarter turns by itself. It ends with
+SAVED, or NOT SAVED and what looks wrong.
+
+**d. Check it** in 2 or 3 cells. The robot doesn't move, it only says where it thinks it is:
+```
+python3 ros/room_setup.py --ros-args -p mode:=where
+```
 
 `outputs/room_map.npz` in this repo is only valid for our lab, with the grid where it was on 26 Dec.
 
@@ -82,11 +103,16 @@ Do only what applies, in this order:
   the spot, in smooth 2). That comes from the logs of 3 runs. **It is measured, not proven.**
 - **No guarantee, only a model check:** the few extra moves before the first sign, and those inside T to get nearer the middle.
 
-## 6. Still open
+## 6. What's left
 
-- Compare smooth 1 and smooth 2 fairly: same start cell, same heading, 2 or 3 runs each.
-- Measure the round plate. The config uses a radius of 10 cm, but on photos it looks closer to 12.5 cm.
-- The command gains (`controllers/symbolic/calibration.yaml`) were measured on moves that start and stop, not on smooth driving.
+1. **Compare smooth 1 and smooth 2 fairly:** same start, same direction, 2 or 3 runs each.
+2. **Try another grid,** for example with the other order (`visit_in_order: [A, B, target]`).
+3. **Test the quick LiDAR angle command** (section 4b) on the real robot, because it is needed on demo day.
+4. **Ask the professor** whether we can place the robot in the 4 corners before our turn.
+
+Two numbers to keep in mind: the config uses a robot radius of 10 cm, but on photos the round plate looks closer to 12.5 cm (to
+measure). And the command gains (`controllers/symbolic/calibration.yaml`) were measured on moves that start and stop, not on
+smooth driving.
 
 ## 7. Files
 
