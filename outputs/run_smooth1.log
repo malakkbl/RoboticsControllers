@@ -1,0 +1,103 @@
+[INFO] [1798255077.645990293] [symbolic_controller]: loading the signs (a few minutes on the Pi if outputs/symbolic_cache/ is empty)...
+[INFO] [1798255114.913477496] [symbolic_controller]: command calibration: /home/x/symbolic_windows/controllers/symbolic/calibration.yaml
+[INFO] [1798255114.915925855] [symbolic_controller]: signs ready in 37.3 s
+[INFO] [1798255115.376049837] [symbolic_controller]: symbolic node ready: pose=/odometry/filtered (Odometry) cmd=/cmd_vel rate=30 Hz, task B -> A -> target, grid start (0.00, 0.00, 0.00)
+[INFO] [1798255115.669136626] [symbolic_controller]: SMOOTH driving: at most 4 moves without a stop
+[INFO] [1798255115.677250979] [symbolic_controller]: READY. Put the robot down anywhere in the grid, press Enter, step back.
+[INFO] [1798255120.977072253] [symbolic_controller]: looking around in 3 s...
+[WARN] [1798255136.011995224] [symbolic_controller]: NOT STARTING: no position (window 1).
+[INFO] [1798255136.047258763] [symbolic_controller]: READY. Put the robot down anywhere in the grid, press Enter, step back.
+[INFO] [1798255203.845732429] [symbolic_controller]: looking around in 3 s...
+[INFO] [1798255215.704973770] [symbolic_controller]: I AM IN cell [0, 0] = S, at (0.13, 0.14) m, nose -0 deg = right (along the bottom edge, away from S) (match 1.3 cm, 88 % agree, next best place 15 %)
+[INFO] [1798255215.745113043] [symbolic_controller]: run started: grid pose (0.126, 0.142, -0.004), looking for go to B
+[INFO] [1798255216.077761854] [symbolic_controller]: lidar: fix +0.3 cm x, +0.1 cm y, -0.000 rad (match 1.2 cm, 87 % agree)
+[INFO] [1798255216.423170952] [symbolic_controller]: move 1: at (0.13, 0.14, -0.00) go to B, command v=0.2 w=+0.8
+[INFO] [1798255218.811016833] [symbolic_controller]: lidar: fix -0.7 cm x, +0.2 cm y, -0.029 rad (match 2.0 cm, 86 % agree)
+[INFO] [1798255219.145954889] [symbolic_controller]: move 2: at (0.26, 0.20, +0.69) go to B, command v=0.2 w=+0.4
+[INFO] [1798255220.245112262] [symbolic_controller]: move 3: at (0.35, 0.30, +1.08) go to B, command v=0.2 w=+0.8
+[INFO] [1798255221.077792946] [symbolic_controller]: move 4: at (0.37, 0.44, +1.71) go to B, command v=0.2 w=-0.4
+[INFO] [1798255221.845505409] [symbolic_controller]: move 5: at (0.37, 0.58, +1.43) go to B, command v=0.2 w=+0.0
+[INFO] [1798255223.444450116] [symbolic_controller]: lidar: fix -2.4 cm x, -2.5 cm y, +0.009 rad (match 1.6 cm, 82 % agree)
+[INFO] [1798255223.811136298] [symbolic_controller]: move 6: at (0.38, 0.71, +1.28) go to B, command v=0.2 w=+0.4
+[INFO] [1798255224.944867456] [symbolic_controller]: move 7: at (0.40, 0.85, +1.68) go to B, command v=0.2 w=+0.0
+[INFO] [1798255225.610796805] [symbolic_controller]: move 8: at (0.38, 0.99, +1.74) go to B, command v=0.2 w=+0.0
+[INFO] [1798255226.277805001] [symbolic_controller]: move 9: at (0.36, 1.13, +1.63) go to B, command v=0.2 w=+0.0
+[INFO] [1798255228.077119768] [symbolic_controller]: lidar: fix -2.4 cm x, -1.0 cm y, -0.016 rad (match 1.5 cm, 83 % agree)
+[INFO] [1798255228.446575965] [symbolic_controller]: reached B: now go to A
+[INFO] [1798255228.449167204] [symbolic_controller]: move 10: at (0.33, 1.27, +1.63) go to A, command v=0.0 w=-0.8
+[INFO] [1798255229.610901952] [symbolic_controller]: move 11: at (0.33, 1.28, +0.98) go to A, command v=0.0 w=-0.8
+[INFO] [1798255230.344375382] [symbolic_controller]: move 12: at (0.33, 1.28, +0.29) go to A, command v=0.0 w=-0.8
+[INFO] [1798255231.944079477] [symbolic_controller]: lidar: fix -0.3 cm x, +2.2 cm y, -0.002 rad (match 1.4 cm, 76 % agree)
+[INFO] [1798255232.278310151] [symbolic_controller]: move 13: at (0.33, 1.30, -0.46) go to A, command v=0.2 w=-0.4
+[INFO] [1798255233.412273499] [symbolic_controller]: move 14: at (0.44, 1.21, -0.86) go to A, command v=0.2 w=-0.4
+[INFO] [1798255234.112259873] [symbolic_controller]: move 15: at (0.51, 1.09, -1.25) go to A, command v=0.2 w=-0.4
+[INFO] [1798255234.745297490] [symbolic_controller]: move 16: at (0.52, 0.96, -1.64) go to A, command v=0.2 w=+0.0
+[INFO] [1798255236.609953343] [symbolic_controller]: lidar: fix -0.9 cm x, +2.0 cm y, -0.074 rad (match 1.6 cm, 80 % agree)
+[INFO] [1798255236.945100000] [symbolic_controller]: move 17: at (0.50, 0.82, -1.73) go to A, command v=0.2 w=+0.0
+[INFO] [1798255238.044954197] [symbolic_controller]: move 18: at (0.48, 0.68, -1.73) go to A, command v=0.2 w=+0.4
+[INFO] [1798255238.712667965] [symbolic_controller]: move 19: at (0.48, 0.54, -1.41) go to A, command v=0.2 w=+0.4
+[INFO] [1798255239.379467099] [symbolic_controller]: move 20: at (0.54, 0.41, -0.92) go to A, command v=0.2 w=+0.8
+[INFO] [1798255241.544252386] [symbolic_controller]: lidar: fix -1.7 cm x, +0.1 cm y, -0.028 rad (match 1.6 cm, 84 % agree)
+[INFO] [1798255241.878950615] [symbolic_controller]: move 21: at (0.64, 0.32, -0.26) go to A, command v=0.2 w=+0.4
+[INFO] [1798255243.011454868] [symbolic_controller]: move 22: at (0.78, 0.32, +0.14) go to A, command v=0.2 w=+0.0
+[INFO] [1798255243.678196183] [symbolic_controller]: move 23: at (0.92, 0.34, +0.19) go to A, command v=0.2 w=-0.4
+[INFO] [1798255244.344319690] [symbolic_controller]: move 24: at (1.06, 0.33, -0.23) go to A, command v=0.1 w=+0.0
+[INFO] [1798255245.677911935] [symbolic_controller]: lidar: fix -1.2 cm x, +2.2 cm y, +0.001 rad (match 1.6 cm, 78 % agree)
+[INFO] [1798255246.047015391] [symbolic_controller]: move 25: at (1.15, 0.33, -0.37) go to A, command v=0.2 w=+0.0
+[INFO] [1798255247.178264731] [symbolic_controller]: move 26: at (1.29, 0.28, -0.37) go to A, command v=0.2 w=+0.8
+[INFO] [1798255248.011219419] [symbolic_controller]: move 27: at (1.42, 0.26, +0.20) go to A, command v=0.2 w=-0.4
+[INFO] [1798255248.745248305] [symbolic_controller]: move 28: at (1.56, 0.28, +0.03) go to A, command v=0.1 w=+0.0
+[INFO] [1798255250.076435534] [symbolic_controller]: lidar: fix -2.0 cm x, +0.4 cm y, -0.012 rad (match 1.8 cm, 68 % agree)
+[INFO] [1798255250.412468745] [symbolic_controller]: move 29: at (1.65, 0.28, -0.16) go to A, command v=0.2 w=+0.8
+[INFO] [1798255251.712310455] [symbolic_controller]: move 30: at (1.78, 0.30, +0.50) go to A, command v=0.2 w=+0.8
+[INFO] [1798255253.711070600] [symbolic_controller]: lidar: fix -1.4 cm x, -0.6 cm y, +0.008 rad (match 1.6 cm, 74 % agree)
+[INFO] [1798255254.078014672] [symbolic_controller]: reached A: now go to target
+[INFO] [1798255254.080515122] [symbolic_controller]: move 31: at (1.87, 0.41, +1.29) go to target, command v=0.0 w=+0.8
+[INFO] [1798255255.277744167] [symbolic_controller]: move 32: at (1.87, 0.41, +1.97) go to target, command v=0.0 w=+0.8
+[INFO] [1798255255.979237189] [symbolic_controller]: move 33: at (1.87, 0.41, +2.61) go to target, command v=0.0 w=+0.8
+[INFO] [1798255258.011033961] [symbolic_controller]: lidar: fix +5.5 cm x, +2.2 cm y, +0.040 rad (match 1.7 cm, 73 % agree)
+[INFO] [1798255258.379521777] [symbolic_controller]: move 34: at (1.92, 0.43, -2.87) go to target, command v=0.2 w=+0.0
+[INFO] [1798255259.511373993] [symbolic_controller]: move 35: at (1.79, 0.39, -2.86) go to target, command v=0.2 w=+0.0
+[INFO] [1798255260.145318264] [symbolic_controller]: move 36: at (1.66, 0.35, -2.88) go to target, command v=0.2 w=+0.0
+[INFO] [1798255260.811063944] [symbolic_controller]: move 37: at (1.52, 0.32, -2.89) go to target, command v=0.2 w=-0.4
+[INFO] [1798255262.444729888] [symbolic_controller]: lidar: fix -1.2 cm x, -3.2 cm y, -0.006 rad (match 1.7 cm, 75 % agree)
+[INFO] [1798255262.779235692] [symbolic_controller]: move 38: at (1.35, 0.27, +3.00) go to target, command v=0.2 w=+0.0
+[INFO] [1798255263.878214642] [symbolic_controller]: move 39: at (1.21, 0.29, +3.00) go to target, command v=0.2 w=+0.0
+[INFO] [1798255264.544787166] [symbolic_controller]: move 40: at (1.07, 0.31, +3.01) go to target, command v=0.2 w=+0.4
+[INFO] [1798255265.211723144] [symbolic_controller]: move 41: at (0.93, 0.31, -2.95) go to target, command v=0.2 w=-0.4
+[INFO] [1798255267.077629815] [symbolic_controller]: lidar: fix +1.8 cm x, +0.2 cm y, -0.029 rad (match 1.8 cm, 70 % agree)
+[INFO] [1798255267.446374667] [symbolic_controller]: move 42: at (0.80, 0.30, +3.03) go to target, command v=0.2 w=-0.8
+[INFO] [1798255268.745198432] [symbolic_controller]: move 43: at (0.68, 0.36, +2.36) go to target, command v=0.2 w=-0.8
+[INFO] [1798255269.646027899] [symbolic_controller]: move 44: at (0.61, 0.48, +1.69) go to target, command v=0.2 w=+0.0
+[INFO] [1798255270.411820904] [symbolic_controller]: move 45: at (0.60, 0.62, +1.64) go to target, command v=0.2 w=+0.0
+[INFO] [1798255272.144110110] [symbolic_controller]: lidar: fix -0.7 cm x, -3.4 cm y, -0.029 rad (match 1.6 cm, 81 % agree)
+[INFO] [1798255272.477957355] [symbolic_controller]: move 46: at (0.57, 0.74, +1.70) go to target, command v=0.2 w=+0.0
+[INFO] [1798255273.611289824] [symbolic_controller]: move 47: at (0.56, 0.89, +1.69) go to target, command v=0.2 w=+0.0
+[INFO] [1798255274.277988079] [symbolic_controller]: move 48: at (0.54, 1.02, +1.69) go to target, command v=0.2 w=+0.0
+[INFO] [1798255274.911458564] [symbolic_controller]: move 49: at (0.52, 1.16, +1.70) go to target, command v=0.2 w=-0.4
+[INFO] [1798255276.843559040] [symbolic_controller]: lidar: fix -2.9 cm x, +0.7 cm y, -0.017 rad (match 1.8 cm, 80 % agree)
+[INFO] [1798255277.181032515] [symbolic_controller]: move 50: at (0.50, 1.32, +1.28) go to target, command v=0.2 w=-0.8
+[INFO] [1798255278.479023226] [symbolic_controller]: move 51: at (0.58, 1.44, +0.60) go to target, command v=0.2 w=-0.4
+[INFO] [1798255279.245288156] [symbolic_controller]: move 52: at (0.71, 1.49, +0.18) go to target, command v=0.2 w=-0.4
+[INFO] [1798255279.912525399] [symbolic_controller]: move 53: at (0.85, 1.49, -0.16) go to target, command v=0.2 w=+0.4
+[INFO] [1798255281.776721549] [symbolic_controller]: lidar: fix -1.0 cm x, -3.3 cm y, -0.025 rad (match 1.7 cm, 82 % agree)
+[INFO] [1798255282.111802933] [symbolic_controller]: move 54: at (0.99, 1.46, +0.20) go to target, command v=0.2 w=+0.0
+[INFO] [1798255283.245333636] [symbolic_controller]: move 55: at (1.13, 1.49, +0.20) go to target, command v=0.1 w=+0.0
+[INFO] [1798255283.678540433] [symbolic_controller]: move 56: at (1.22, 1.51, +0.18) go to target, command v=0.2 w=-0.4
+[INFO] [1798255284.310497051] [symbolic_controller]: move 57: at (1.36, 1.51, -0.11) go to target, command v=0.2 w=+0.4
+[INFO] [1798255286.010292604] [symbolic_controller]: lidar: fix -1.8 cm x, -0.2 cm y, -0.016 rad (match 1.6 cm, 81 % agree)
+[INFO] [1798255286.346248271] [symbolic_controller]: move 58: at (1.50, 1.51, +0.16) go to target, command v=0.2 w=+0.0
+[INFO] [1798255287.477812820] [symbolic_controller]: move 59: at (1.64, 1.53, +0.16) go to target, command v=0.2 w=-0.4
+[INFO] [1798255288.144587265] [symbolic_controller]: move 60: at (1.78, 1.53, -0.18) go to target, command v=0.2 w=+0.0
+[INFO] [1798255288.811728460] [symbolic_controller]: move 61: at (1.91, 1.50, -0.29) go to target, command v=0.2 w=+0.4
+[INFO] [1798255290.344024599] [symbolic_controller]: lidar: fix -1.4 cm x, +0.3 cm y, -0.002 rad (match 1.6 cm, 76 % agree)
+[INFO] [1798255290.677923071] [symbolic_controller]: move 62: at (2.06, 1.49, +0.19) go to target, command v=0.1 w=+0.8
+[INFO] [1798255292.744731241] [symbolic_controller]: lidar: fix -1.9 cm x, -0.5 cm y, -0.014 rad (match 2.1 cm, 78 % agree)
+[INFO] [1798255293.111847885] [symbolic_controller]: move 63: at (2.12, 1.54, +0.87) go to target, command v=0.1 w=+0.0
+[INFO] [1798255294.844023829] [symbolic_controller]: lidar: fix +0.4 cm x, +0.4 cm y, -0.006 rad (match 2.0 cm, 76 % agree)
+[INFO] [1798255295.225420109] [symbolic_controller]: reached target: now middle of target
+[INFO] [1798255295.227425108] [symbolic_controller]: move 64: at (2.19, 1.62, +0.86) middle of target, command v=0.1 w=-0.8
+[INFO] [1798255297.244015159] [symbolic_controller]: lidar: fix +0.3 cm x, +0.6 cm y, +0.002 rad (match 1.7 cm, 78 % agree)
+[INFO] [1798255297.581338474] [symbolic_controller]: TASK DONE at t=81.8 s, grid pose (2.28, 1.68), 64 moves, 20 stops
+[INFO] [1798255297.583712185] [symbolic_controller]: lidar: 21 fixes used, 0 rejected
+[INFO] [1798255297.631235003] [symbolic_controller]: trajectory saved to /home/x/symbolic_windows/outputs/symbolic_20261226_041835.csv (grid frame)

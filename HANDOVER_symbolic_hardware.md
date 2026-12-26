@@ -1,5 +1,7 @@
 # Symbolic controller on the real robot: handover (night of 11–12 Dec 2026)
 
+> **Newer work (25-26 Dec):** the robot can now start anywhere and drive smoothly, see [HANDOVER_smooth_driving.md](HANDOVER_smooth_driving.md). The LiDAR was re-stuck since then: its angle is now **0.5 deg, not -94.9**.
+
 Branch: `symbolic-hardware-lidar` on GitHub. All commands below run in `~/symbolic_windows` on the Pi unless the step says "laptop".
 
 ---
