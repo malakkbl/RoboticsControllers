@@ -154,7 +154,10 @@ class NavEnv(gym.Env):
         truncated = bool(not terminated and self.t >= self.time_limit)
         info = self._info()
         info.update(is_success=success, collision=bool(collision), reward_parts=parts)
-        return self._observe(), float(sum(parts.values())), terminated, truncated, info
+        reward = float(sum(parts.values()))
+        if not np.isfinite(reward):                           # stop at the cause, not hours later inside the network
+            raise FloatingPointError(f"invalid reward {parts} at {self.sim.true_pose}")
+        return self._observe(), reward, terminated, truncated, info
 
     def _info(self):
         return {"t": self.t, "target": self.k, "n_targets": len(self.map.targets), "min_clearance": self.min_clearance,

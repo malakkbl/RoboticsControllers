@@ -1,0 +1,791 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,urlcolor=blue!60!black,citecolor=blue!60!black]{hyperref}
+\usepackage{cleveref}
+
+\graphicspath{{../../outputs/}}
+\sisetup{detect-all}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\file}[1]{\texttt{#1}}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\wrap}{wrap}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\title{A Reinforcement-Learning Controller for Mobile-Robot Navigation\\[4pt]
+\large Random obstacles, checkpoints and goals: environment, mathematics and training method}
+\author{RoboticsControllers project}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document explains the third controller of the project: a reinforcement-learning (RL) policy for a small
+differential-drive robot. Unlike the PID controller, which follows a given path, the RL policy must reach a sequence of
+\emph{random} checkpoints and a goal on maps it has never seen, while avoiding static and moving obstacles that it
+perceives only through range measurements. We describe the robot model, the random map generator, the geometry
+used to simulate a range sensor, the observation, action and reward of the Markov decision process, the Soft
+Actor-Critic algorithm used to train the policy, the curriculum and evaluation protocol, and the plan for moving the
+policy to the real robot (training in simulation, then fine-tuning on the robot). Every number reported as a result was
+measured in this project; values that are assumptions are marked as such. At the time of writing, the environment
+and the training scripts are complete, a short training run has been carried out on the easiest level, and the full
+training has not yet been run.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================================================================
+\section{Context and goal}
+%=====================================================================================================================
+
+The project compares three controllers on the same robot, simulator and metrics:
+\begin{enumerate}
+  \item a classical \textbf{PID} path tracker (done, tuned on the real robot);
+  \item a \textbf{symbolic} controller, correct by construction on a grid abstraction (done in simulation);
+  \item a \textbf{reinforcement-learning} controller (this document).
+\end{enumerate}
+
+At the final test, the robot will be given \emph{random obstacles, random checkpoints and random goals}. No further
+detail was given, so we designed for the most general reading of this requirement:
+\begin{itemize}
+  \item obstacles are \textbf{not known in advance}: the robot perceives them through a range sensor (a LiDAR);
+  \item some obstacles may \textbf{move};
+  \item there may be several \textbf{checkpoints}, given either in a fixed order or as an unordered set;
+  \item the arena size and layout change from one test to the next.
+\end{itemize}
+A known map is a special case: the same code can compute the ``scan'' from the map instead of a sensor
+(\cref{sec:scan}).
+
+Our instructor advised us to \textbf{train in simulation first, then fine-tune on the real robot}. This choice shapes
+the whole design: the policy may use only quantities the real robot can measure, and the learning algorithm must be
+able to keep learning from a small amount of real data (\cref{sec:sac,sec:sim2real}).
+
+\paragraph{What has been built.}
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+File & Role \\
+\midrule
+\file{controllers/rl/config\_rl.yaml} & every setting of the RL task \\
+\file{controllers/rl/maps.py} & random maps, geometry, simulated LiDAR, routes \\
+\file{controllers/rl/observation.py} & what the policy sees; shared by simulation and robot \\
+\file{controllers/rl/env.py} & the Gymnasium environment: task, robot, reward, termination \\
+\file{controllers/rl/planner.py} & baseline: shortest route + PID \\
+\file{controllers/rl/evaluate.py}, \file{viz.py} & scoring on fixed maps, drawing \\
+\file{tools/train\_rl.py} & SAC training with a curriculum \\
+\file{tools/eval\_rl.py} & final scoring on the test maps \\
+\file{tests/check\_rl\_env.py} & checks of the environment before any training \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%=====================================================================================================================
+\section{Reinforcement learning in one page}
+%=====================================================================================================================
+
+\subsection{Markov decision process}
+A task is modelled as a \emph{Markov decision process} (MDP) $(\mathcal S,\mathcal A,P,r,\gamma)$:
+at each decision step $t$ the agent observes a state $s_t\in\mathcal S$, chooses an action $a_t\in\mathcal A$, the
+world moves to $s_{t+1}\sim P(\cdot\mid s_t,a_t)$ and the agent receives a reward $r_t=r(s_t,a_t,s_{t+1})$.
+A \emph{policy} $\pi(a\mid s)$ is a rule for choosing actions. The goal is the policy that maximises the expected
+discounted return
+\begin{equation}
+  J(\pi)=\E_{\pi}\Big[\sum_{t=0}^{T-1}\gamma^{t}\,r_t\Big],\qquad 0<\gamma<1 .
+  \label{eq:return}
+\end{equation}
+The discount $\gamma$ makes rewards that come sooner worth more. With $\gamma=0.99$ and one decision every
+\SI{0.1}{s}, the ``horizon'' $1/(1-\gamma)=100$ decisions is about \SI{10}{s} of driving.
+
+\paragraph{Partial observability.} Our robot does not observe the full state (it does not know the whole map, the
+velocities of obstacles, or its true pose); it receives an \emph{observation} $o_t$. Strictly, this is a POMDP. We make
+$o_t$ as informative as possible (past actions, an older scan, the motion since then; \cref{sec:obs}) so that a
+memoryless policy $\pi(a\mid o)$ works well. Where it cannot (dead ends that require remembering where one has been),
+we state it as a limitation (\cref{sec:limits}).
+
+\subsection{Value functions and the Bellman equation}
+The \emph{action value} of a policy is the expected return after taking action $a$ in state $s$ and following $\pi$:
+\begin{equation}
+  Q^{\pi}(s,a)=\E\Big[\sum_{k\ge 0}\gamma^{k}r_{t+k}\;\Big|\;s_t=s,\ a_t=a\Big].
+\end{equation}
+It satisfies the \emph{Bellman equation}
+\begin{equation}
+  Q^{\pi}(s,a)=\E_{s'}\big[r(s,a,s')+\gamma\,\E_{a'\sim\pi(\cdot\mid s')}Q^{\pi}(s',a')\big].
+  \label{eq:bellman}
+\end{equation}
+Q-learning learns the optimal $Q^{*}$ by repeatedly moving a \emph{table} entry towards
+$r+\gamma\max_{a'}Q(s',a')$. This needs few, discrete states and actions. Our observation has 65 continuous
+numbers and our action is a continuous pair $(v,\omega)$, so we approximate $Q$ and $\pi$ with neural networks
+instead (\cref{sec:sac}).
+
+\subsection{Why Soft Actor-Critic}
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Method & Actions & Data reuse & Fit for us \\
+\midrule
+Q-learning (table) & few, discrete & yes & no: continuous states and actions \\
+DQN & few, discrete & yes (replay) & no: continuous actions \\
+PPO & continuous & \textbf{no} (on-policy) & good in simulation, wasteful on the robot \\
+SAC & continuous & \textbf{yes} (off-policy replay) & yes \\
+\bottomrule
+\end{tabular}
+\end{center}
+The deciding argument is the \emph{cost of a sample}. In simulation, samples are cheap and PPO would be fine. On the
+robot, at 10 decisions per second, ten minutes of driving gives only $10\times 60\times 10 = 6000$ transitions. An
+on-policy method throws its data away after each update; an off-policy method such as SAC stores every transition in a
+\emph{replay buffer} and reuses it many times. Since we must fine-tune on the robot, we chose SAC from the start, so
+that the same algorithm, networks and buffer are used in both phases.
+
+%=====================================================================================================================
+\section{The robot model}
+\label{sec:robot}
+%=====================================================================================================================
+
+\subsection{Kinematics and non-idealities}
+The simulator (\file{common/robot.py}, shared with the PID and symbolic controllers) is a unicycle with state
+$(x,y,\theta,v,\omega)$ and control period $\Delta t=1/30\,\si{s}$. A command $(v^{c},\omega^{c})$ goes through:
+\begin{enumerate}
+  \item \textbf{saturation}: $v^{c}\leftarrow\clip(v^{c},-v_{\max},v_{\max})$, $\omega^{c}\leftarrow\clip(\omega^{c},-\omega_{\max},\omega_{\max})$;
+  \item \textbf{latency}: a first-in first-out queue of $D$ steps, so the command applied at step $k$ is the one sent at $k-D$;
+  \item \textbf{acceleration limits}:
+  \begin{equation}
+    v_{k+1}=v_k+\clip\big(v^{c}_{k-D}-v_k,\,-a_{\max}\Delta t,\,a_{\max}\Delta t\big),
+  \end{equation}
+  and the same for $\omega$ with $\alpha_{\max}$;
+  \item \textbf{integration} with the mid-point heading, plus a constant yaw-rate disturbance $b_\omega$ (unequal wheels):
+  \begin{align}
+    \theta_{m}&=\theta_k+\tfrac12\omega_{k+1}\Delta t, \\
+    x_{k+1}&=x_k+v_{k+1}\cos\theta_m\,\Delta t,\qquad y_{k+1}=y_k+v_{k+1}\sin\theta_m\,\Delta t, \\
+    \theta_{k+1}&=\wrap\big(\theta_k+(\omega_{k+1}+b_\omega)\Delta t\big),\qquad \wrap(\phi)\in[-\pi,\pi).
+  \end{align}
+\end{enumerate}
+Nominal values (\file{config.yaml}): $v_{\max}=\SI{0.25}{m/s}$, $\omega_{\max}=\SI{1}{rad/s}$ (from the robot's
+software), $a_{\max}=\SI{0.5}{m/s^2}$, $\alpha_{\max}=\SI{3}{rad/s^2}$, $D=2$ (about \SI{66}{ms}), $b_\omega=0$; the last
+four are \emph{assumed} and must be measured.
+
+\subsection{Odometry drift}
+\label{sec:odom}
+On the real robot the pose comes from wheel odometry, which drifts. The environment therefore keeps two poses: the
+\emph{true} pose $p_k$ (used for collisions and the LiDAR) and the \emph{odometry} pose $\hat p_k$ (used by the
+policy). From each true increment, odometry integrates a slightly wrong one:
+\begin{align}
+  \Delta s_k&=\big(\Delta x_k\cos\theta_m+\Delta y_k\sin\theta_m\big)(1+\varepsilon_s), &
+  \Delta\hat\theta_k&=\Delta\theta_k\,(1+\varepsilon_\theta), \\
+  \hat x_{k+1}&=\hat x_k+\Delta s_k\cos\hat\theta_m, &
+  \hat y_{k+1}&=\hat y_k+\Delta s_k\sin\hat\theta_m,\quad \hat\theta_m=\hat\theta_k+\tfrac12\Delta\hat\theta_k .
+\end{align}
+$\varepsilon_s$ (distance scale error, e.g.\ a wrong wheel radius) and $\varepsilon_\theta$ (rotation error, e.g.\ a
+wrong wheel separation) are constant during an episode. The measured pose adds white noise:
+$\tilde p_k=\hat p_k+n_k$, $n_k\sim\mathcal N\big(0,\operatorname{diag}(\sigma_p^2,\sigma_p^2,\sigma_\theta^2)\big)$,
+$\sigma_p=\SI{5}{mm}$, $\sigma_\theta=\SI{0.01}{rad}$ (assumed). The error between $\hat p$ and $p$ grows with the
+distance travelled, exactly as on the robot.
+
+\subsection{Decision rate}
+The policy decides every $3$ control steps, i.e.\ at \SI{10}{Hz} ($T=\SI{0.1}{s}$); its command is held during the
+three steps. A lower decision rate makes each action matter more, which makes exploration and credit assignment easier,
+and \SI{10}{Hz} is also a typical LiDAR rate.
+
+%=====================================================================================================================
+\section{Random maps}
+\label{sec:maps}
+%=====================================================================================================================
+
+\subsection{What a map contains}
+A map (\file{maps.py}, class \texttt{Map}) has
+\begin{itemize}
+  \item a rectangular arena $[0,W]\times[0,H]$ with $W,H\sim\mathcal U[1.8,3.5]\,\si{m}$;
+  \item $n_b$ static boxes, each with a centre $c$, half-sizes $h=(h_x,h_y)$ with $2h_x,2h_y\sim\mathcal U[0.15,0.5]\,\si{m}$,
+        and an orientation $\psi\sim\mathcal U[0,\pi)$;
+  \item $n_m$ moving discs with radius $\rho\sim\mathcal U[0.06,0.12]\,\si{m}$ and constant velocity of norm
+        $\mathcal U[0.03,0.10]\,\si{m/s}$ in a random direction; a disc that would touch a box or a wall reverses its velocity.
+        Discs do \emph{not} avoid the robot;
+  \item a start pose, $n_c$ checkpoints and a goal, pairwise at least \SI{0.5}{m} apart, each with at least
+        $r_{\text{robot}}+m=\SI{0.10}{}+\SI{0.05}{}=\SI{0.15}{m}$ of free space around it.
+\end{itemize}
+The numbers $n_b$, $n_m$, $n_c$ depend on the curriculum level (\cref{sec:curriculum}). The robot radius
+$r_{\text{robot}}=\SI{0.10}{m}$ is \emph{assumed} (same value as the symbolic controller) and must be measured.
+
+\subsection{Solvability}
+A random map can be impossible, for example when boxes close a corridor. Each candidate map is therefore checked: the
+route from the start to every target must exist for a disc of radius $r_{\text{robot}}+m$ (computed with the router
+of \cref{sec:router}). Up to 200 candidates are drawn; impossible ones are rejected. Moving discs are not part of the
+check: they can temporarily block a passage, so a small fraction of maps with movers may be unsolvable at some instants.
+
+\subsection{Checkpoint order}
+If the order is given (\texttt{ordered: true}), it is used as is. Otherwise we choose the order of the $n$ checkpoints
+that minimises the straight-line tour length, with the goal always last:
+\begin{equation}
+  \sigma^{*}=\argmin_{\sigma\in\mathfrak S_n}\ \lVert c_{\sigma(1)}-s\rVert+\sum_{i=1}^{n-1}\lVert c_{\sigma(i+1)}-c_{\sigma(i)}\rVert+\lVert g-c_{\sigma(n)}\rVert .
+\end{equation}
+For $n\le 7$ all $n!\le 5040$ orders are tried; beyond, a nearest-neighbour rule is used. Straight lines are used
+because, in the general case, obstacles are unknown when the order must be chosen.
+
+\subsection{Training, validation and test maps}
+Every map is generated from a random-number generator, so a map is fully defined by its seed.
+\begin{itemize}
+  \item \textbf{Training maps}: a fresh random map at every episode.
+  \item \textbf{Validation maps}: numbers $1000$--$1049$, used during training to decide when to move to the next level.
+  \item \textbf{Test maps}: numbers $0$--$999$, used \emph{only} for the final score.
+\end{itemize}
+Validation and test maps come from a separate random stream, seeded by $(\text{stream},\text{level},\text{number})$,
+so they never coincide with a training map and are identical on every computer. Keeping test maps out of every
+decision prevents an optimistic final score.
+
+%=====================================================================================================================
+\section{Geometry}
+\label{sec:geometry}
+%=====================================================================================================================
+
+\subsection{Distance to a rotated box}
+To test collisions we need the signed distance from a point $p$ to a box with centre $c$, half-sizes $h$ and angle
+$\psi$. In the box's own frame the point is $u=R(\psi)^{\top}(p-c)$. Let $q=|u|-h$ (component-wise). Then
+\begin{equation}
+  d_{\text{box}}(p)=\big\lVert\max(q,0)\big\rVert+\min\big(\max(q_x,q_y),0\big),
+\end{equation}
+which is positive outside (Euclidean distance to the box) and negative inside. The distance to the arena walls is
+$\min(x,\,W-x,\,y,\,H-y)$, and to a disc it is $\lVert p-c\rVert-\rho$. The distance to the nearest obstacle,
+$d(p)$, is the minimum over all of them. The robot, a disc of radius $r_{\text{robot}}$, collides when its
+\emph{clearance} is not positive:
+\begin{equation}
+  \kappa(p)=d(p)-r_{\text{robot}}\le 0 .
+\end{equation}
+Collisions are always checked on the \emph{true} position, at every control step (\SI{30}{Hz}).
+
+\subsection{Simulated LiDAR: ray casting}
+\label{sec:scan}
+A ray leaves $p=(x,y)$ in direction $e=(\cos\phi,\sin\phi)$ and we want the smallest $t\ge 0$ at which $p+te$ hits
+something.
+
+\paragraph{Walls.} For each axis the ray reaches the wall it is heading to at $t_x=(X-x)/e_x$ with $X=W$ if $e_x>0$
+and $X=0$ otherwise; the same for $y$. The wall hit is $\min(t_x,t_y)$.
+
+\paragraph{Boxes: the slab method.} In the box frame the ray is $u_0+t\,\eta$ with $u_0=R^{\top}(p-c)$,
+$\eta=R^{\top}e$. The box is the intersection of two slabs $|u_x|\le h_x$ and $|u_y|\le h_y$. The ray is inside the
+$x$-slab for $t$ between $t^{x}_{1,2}=(\pm h_x-u_{0,x})/\eta_x$, and similarly for $y$. Therefore
+\begin{equation}
+  t_{\text{near}}=\max\big(\min(t^{x}_1,t^{x}_2),\min(t^{y}_1,t^{y}_2)\big),\qquad
+  t_{\text{far}}=\min\big(\max(t^{x}_1,t^{x}_2),\max(t^{y}_1,t^{y}_2)\big),
+\end{equation}
+and the ray hits the box if $t_{\text{far}}\ge t_{\text{near}}$ and $t_{\text{far}}\ge 0$, at $t=\max(t_{\text{near}},0)$.
+
+\paragraph{Discs.} With $w=c-p$ and $\ell=e\cdot w$ (distance along the ray to the point closest to the centre),
+\begin{equation}
+  \lVert p+te-c\rVert^{2}=\rho^{2}\iff t=\ell\pm\sqrt{\Delta},\qquad \Delta=\rho^{2}-\big(\lVert w\rVert^{2}-\ell^{2}\big).
+\end{equation}
+The ray hits if $\Delta\ge 0$ and $\ell+\sqrt\Delta\ge 0$, at $t=\max(\ell-\sqrt\Delta,0)$.
+
+The range is the minimum over walls, boxes and discs, capped at $r_{\max}=\SI{2}{m}$. All rays and all obstacles are
+computed at once with array operations. We cast $120$ rays (one every \ang{3}). Gaussian noise of
+\SI{1}{cm} (assumed) is added to the rays that hit something.
+
+\paragraph{Sensor or map.} With \texttt{scan.source: sensor} (the general case) rays start from the \emph{true} pose,
+as a real LiDAR does. With \texttt{scan.source: map} (obstacles known in advance) the scan is computed from the map and
+the robot's \emph{measured} pose, so odometry drift shifts the obstacles the robot believes in, as it would on the
+robot.
+
+\subsection{From 120 rays to 24 sectors}
+A policy with 120 range inputs would be larger and slower to train. We keep, in each of $N_s=24$ sectors of \ang{15},
+the \emph{closest} hit:
+\begin{equation}
+  \bar r_j=\min\{r_i : \operatorname{round}(\phi_i/(2\pi/N_s))\bmod N_s=j\},\qquad j=0,\dots,N_s-1,
+\end{equation}
+with sector $0$ centred straight ahead. Taking the minimum (not the mean) is the safe choice: a thin obstacle seen by a
+single ray is not averaged away. The same function accepts any number of rays and treats missing readings
+(\texttt{inf}, \texttt{nan}, $0$) as ``nothing seen'', so a real LiDAR with 360 or 720 rays can be plugged in unchanged.
+
+%=====================================================================================================================
+\section{Shortest routes around obstacles}
+\label{sec:router}
+%=====================================================================================================================
+
+The reward (\cref{sec:reward}) measures progress along the shortest route \emph{around} obstacles, not in a straight
+line. This route is also used to reject impossible maps and by the planner baseline. The policy never sees it.
+
+\subsection{Grid graph}
+We cover the arena with points spaced $\delta=\SI{5}{cm}$. A point $q$ is \emph{free} if
+$d_{\text{static}}(q)\ge r_{\text{robot}}+m$ (configuration-space inflation: the robot becomes a point, the obstacles
+grow by its radius plus a margin). Each free point is joined to its free 8-neighbours, with edge length $\delta$
+(straight) or $\delta\sqrt2$ (diagonal). The exact target position $g$ is added as an extra node, joined to the free
+points within $2\delta$ by their exact distance. Dijkstra's algorithm from $g$ gives $D(q)$, the route length from every
+grid point to the target, and a predecessor that defines the route itself.
+
+\subsection{Distance from any position}
+The robot is rarely exactly on a grid point. The route length from a position $p$ is
+\begin{equation}
+  d_{\text{geo}}(p)=
+  \begin{cases}
+    \lVert g-p\rVert & \text{if }\lVert g-p\rVert\le 2\delta,\\[2pt]
+    \min\limits_{q\ \text{free},\ \lVert q-p\rVert\le 2\delta}\big(\lVert q-p\rVert+D(q)\big) & \text{otherwise,}
+  \end{cases}
+\end{equation}
+falling back to the nearest free point when the robot is squeezed against an obstacle. Taking the minimum over a
+neighbourhood makes $d_{\text{geo}}$ vary smoothly as the robot moves, which matters because its differences are the
+reward.
+
+\subsection{Accuracy}
+An 8-connected grid measures lengths with the ``octile'' metric. For a straight segment at angle $\varphi\in[0,\ang{45}]$
+to the grid axes, the ratio of the grid length to the true length is $\cos\varphi+(\sqrt2-1)\sin\varphi$, at most
+$\approx 1.082$ (at $\varphi=\ang{22.5}$). Routes are thus overestimated by at most about $8\%$, uniformly, which is
+harmless for a progress reward.
+
+%=====================================================================================================================
+\section{The decision problem}
+\label{sec:mdp}
+%=====================================================================================================================
+
+\subsection{Observation}
+\label{sec:obs}
+The observation $o_t\in[-1,1]^{65}$ (\file{observation.py}) contains only quantities available on the real robot.
+Everything is expressed \emph{relative to the robot}: this is what lets one policy work on arenas of any size and
+position.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Part & Values & Size \\
+\midrule
+current target & $\big(\tfrac{d}{d+1},\cos\beta,\sin\beta\big)$, with $d$ its distance and $\beta$ its bearing & 3 \\
+next target & same; zeros if the current target is the goal & 3 \\
+goal flag & $1$ if the current target is the goal & 1 \\
+scan now & $1-\bar r_j/r_{\max}$ for each sector & 24 \\
+older scan & the scan of 5 decisions ago (\SI{0.5}{s}) & 24 \\
+motion since then & $R(\tilde\theta_t)^{\top}(\tilde p_t-\tilde p_{t-5})$, $\sin\Delta\theta$, $\cos\Delta\theta$ & 4 \\
+past actions & $a_{t-1},a_{t-2},a_{t-3}$ & 6 \\
+\midrule
+total & & 65 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The bearing of a target $c$ seen from the measured pose $\tilde p=(\tilde x,\tilde y,\tilde\theta)$ is
+$\beta=\operatorname{atan2}(c_y-\tilde y,c_x-\tilde x)-\tilde\theta$. Design choices:
+\begin{itemize}
+  \item $\cos\beta,\sin\beta$ instead of $\beta$: an angle jumps from $\pi$ to $-\pi$, its cosine and sine do not.
+  \item $d/(d+1)$ maps $[0,\infty)$ to $[0,1)$: no cap is needed, whatever the arena size, while small distances, where
+        precision matters, are spread out.
+  \item The scan is encoded as $1-\bar r/r_{\max}$: $1$ means touching, $0$ means nothing within \SI{2}{m}, so ``danger''
+        is a large input.
+  \item \textbf{Past actions} make the problem closer to Markovian: with latency $D$ and acceleration limits, the robot's
+        future motion depends on commands already sent but not yet applied, which the pose alone does not reveal.
+  \item \textbf{The older scan and the motion since then} let the policy tell moving obstacles from static ones: a static
+        obstacle shifts in the scan only as much as the robot's own motion explains.
+  \item The \textbf{next target} lets the policy approach a checkpoint in a direction that suits the following leg.
+\end{itemize}
+
+\subsection{Action}
+The policy outputs $a=(a_1,a_2)\in[-1,1]^{2}$, mapped to a command by
+\begin{equation}
+  v=v_{\min}+\frac{a_1+1}{2}\,(v_{\max}-v_{\min}),\qquad \omega=a_2\,\omega_{\max},
+\end{equation}
+with $v_{\min}=\SI{-0.08}{m/s}$ (slow reverse, to back out of tight spots), $v_{\max}=\SI{0.18}{m/s}$ (the PID's
+cruise speed, for a fair comparison) and $\omega_{\max}=\SI{1}{rad/s}$. A symmetric range $[-1,1]$ is what SAC's
+squashed Gaussian produces (\cref{sec:sac}).
+
+\subsection{Reward}
+\label{sec:reward}
+At each decision, with $d_t=d_{\text{geo}}(\tilde p_t)$ the route length from the measured position to the current
+target and $\kappa_t$ the smallest clearance during the three control steps,
+\begin{equation}
+  r_t=\underbrace{k_p\,(d_t-d_{t+1})}_{\text{progress}}
+     \;\underbrace{-\,c_t}_{\text{time}}
+     \;\underbrace{-\,k_s\lVert a_t-a_{t-1}\rVert^{2}}_{\text{smoothness}}
+     \;\underbrace{-\,k_c\Big(1-\frac{\max(\kappa_t,0)}{\kappa_s}\Big)^{\!+}}_{\text{proximity}}
+     \;+\;\underbrace{R_{\text{event}}}_{\text{checkpoint, goal, collision}}
+\end{equation}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Term & Value & Purpose \\
+\midrule
+progress $k_p$ & $5$ per metre & dense signal: rewarded for every centimetre gained \\
+time $c_t$ & $0.01$ per decision & do not dawdle \\
+smoothness $k_s$ & $0.05$ & calm steering (the PID metrics also measure this) \\
+proximity $k_c,\ \kappa_s$ & $0.5$, \SI{8}{cm} & keep a margin before touching \\
+checkpoint & $+5$ & reached within \SI{10}{cm} \\
+goal & $+10$, episode ends & reached within \SI{5}{cm} (same tolerance as the PID) \\
+collision & $-10$, episode ends & $\kappa\le 0$ on the true position \\
+\bottomrule
+\end{tabular}
+\end{center}
+$(\cdot)^{+}$ means the proximity term is zero when $\kappa_t\ge\kappa_s$. When a checkpoint is reached, $d$ is reset
+to the route length to the next target, so switching targets gives no progress reward.
+
+\paragraph{Why progress along the route.} Rewarding straight-line progress creates \emph{local optima}: behind a
+wall, every move that goes around it first increases the straight-line distance, so it is punished. The route length
+decreases along the way around, so the reward points in the right direction everywhere.
+
+\paragraph{Relation to potential-based shaping.} With the potential $\Phi(s)=-k_p\,d(s)$, Ng, Harada and Russell
+(1999) showed that adding $F=\gamma\Phi(s')-\Phi(s)$ to any reward does not change the optimal policy. Our progress term
+is $\Phi(s')-\Phi(s)=F+(1-\gamma)\Phi(s')$. Over an episode, its discounted sum is
+\begin{equation}
+  \sum_{t=0}^{T-1}\gamma^{t}k_p(d_t-d_{t+1})
+   =k_p\Big(d_0-(1-\gamma)\sum_{t=1}^{T-1}\gamma^{t-1}d_t-\gamma^{T-1}d_T\Big),
+\end{equation}
+so compared with exact shaping it adds a small penalty proportional to the remaining distance, which favours getting
+close \emph{sooner}: it agrees with the task. Without discounting, the sum is exactly $k_p(d_0-d_T)$, so the policy
+cannot collect progress reward by going back and forth.
+
+\paragraph{Termination and truncation.} An episode \emph{terminates} on success or collision (there is no future), and
+is \emph{truncated} after $t_{\max}=15+L/0.06$ seconds, where $L$ is the total route length. Truncation is not a property
+of the task, so the learner must still bootstrap from $s'$ (\cref{sec:sac}); Gymnasium reports the two cases separately
+and Stable-Baselines3 treats them correctly.
+
+%=====================================================================================================================
+\section{Soft Actor-Critic}
+\label{sec:sac}
+%=====================================================================================================================
+
+\subsection{Maximum-entropy objective}
+SAC (Haarnoja et al., 2018) maximises reward \emph{and} the entropy of the policy:
+\begin{equation}
+  J(\pi)=\E_{\pi}\Big[\sum_{t}\gamma^{t}\big(r_t+\alpha\,\mathcal H(\pi(\cdot\mid s_t))\big)\Big],\qquad
+  \mathcal H(\pi(\cdot\mid s))=-\E_{a\sim\pi}\big[\log\pi(a\mid s)\big].
+\end{equation}
+The entropy bonus keeps the policy random where it is unsure, which gives exploration for free, and makes learning
+more stable. The \emph{temperature} $\alpha$ sets the balance and is tuned automatically.
+
+\subsection{Networks}
+SAC uses
+\begin{itemize}
+  \item an \textbf{actor} $\pi_\phi$: a network (two hidden layers of 256 ReLU units) outputs a mean $\mu_\phi(s)$ and a
+        log standard deviation for a Gaussian, squashed by $\tanh$ into $[-1,1]^{2}$:
+        \begin{equation}
+          a=\tanh(u),\qquad u=\mu_\phi(s)+\sigma_\phi(s)\odot\xi,\qquad \xi\sim\mathcal N(0,I);
+        \end{equation}
+  \item two \textbf{critics} $Q_{\theta_1},Q_{\theta_2}$ (same architecture), and slowly-moving \textbf{target} copies
+        $Q_{\bar\theta_1},Q_{\bar\theta_2}$.
+\end{itemize}
+Because of the squashing, the log-density of $a$ follows from the change of variables:
+\begin{equation}
+  \log\pi_\phi(a\mid s)=\log\mathcal N\big(u;\mu_\phi(s),\sigma_\phi(s)^{2}\big)-\sum_{i=1}^{2}\log\big(1-\tanh^{2}(u_i)\big).
+\end{equation}
+
+\subsection{Learning rules}
+Transitions $(s,a,r,s',\text{done})$ are stored in a replay buffer $\mathcal D$. At every environment step a
+mini-batch of 256 transitions is drawn and:
+
+\paragraph{Critics.} Both critics regress onto the soft Bellman target
+\begin{equation}
+  y=r+\gamma(1-\text{done})\Big(\min_{j=1,2}Q_{\bar\theta_j}(s',\tilde a')-\alpha\log\pi_\phi(\tilde a'\mid s')\Big),
+  \qquad \tilde a'\sim\pi_\phi(\cdot\mid s'),
+\end{equation}
+\begin{equation}
+  L_Q(\theta_j)=\E_{\mathcal D}\big[(Q_{\theta_j}(s,a)-y)^{2}\big].
+\end{equation}
+Taking the minimum of two critics counters the systematic \emph{over}-estimation caused by maximising over noisy
+estimates. ``done'' is $1$ only for termination, not for truncation.
+
+\paragraph{Actor.} The actor is pushed towards actions the critics rate highly, minus the entropy cost, using the
+reparameterisation $\tilde a=\tanh(\mu_\phi(s)+\sigma_\phi(s)\odot\xi)$ so that gradients flow through the sample:
+\begin{equation}
+  L_\pi(\phi)=\E_{s\sim\mathcal D,\ \xi}\Big[\alpha\log\pi_\phi(\tilde a\mid s)-\min_{j}Q_{\theta_j}(s,\tilde a)\Big].
+\end{equation}
+
+\paragraph{Temperature.} $\alpha$ is adjusted so that the policy's entropy stays near a target $\bar{\mathcal H}=-\dim\mathcal A=-2$:
+\begin{equation}
+  L(\alpha)=\E_{s\sim\mathcal D,\ a\sim\pi_\phi}\big[-\alpha\big(\log\pi_\phi(a\mid s)+\bar{\mathcal H}\big)\big].
+\end{equation}
+If the policy is less random than the target, $\log\pi+\bar{\mathcal H}>0$ on average and $\alpha$ increases, and
+conversely. (In practice $\log\alpha$ is optimised, which keeps $\alpha>0$.)
+
+\paragraph{Targets.} After each update, $\bar\theta_j\leftarrow\tau\theta_j+(1-\tau)\bar\theta_j$ with $\tau=0.005$.
+
+\subsection{Settings}
+We use the Stable-Baselines3 implementation with its default settings, except the first 1000 steps, which are taken
+with random actions to fill the buffer:
+\begin{center}\small
+\begin{tabular}{@{}ll@{\quad}ll@{}}
+\toprule
+learning rate & $3\times10^{-4}$ (Adam) & discount $\gamma$ & $0.99$ \\
+buffer size & $10^{6}$ transitions & batch size & 256 \\
+target update $\tau$ & $0.005$ & updates per step & 1 \\
+hidden layers & $256,256$ (ReLU) & entropy target & $-2$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Training runs on the CPU: on the iMac (Apple M3) we measured \SI{264}{steps/s} on the CPU against
+\SI{126}{steps/s} on the GPU (MPS). With networks this small, sending data to the GPU costs more than it saves.
+
+%=====================================================================================================================
+\section{Training method}
+\label{sec:training}
+%=====================================================================================================================
+
+\subsection{Curriculum}
+\label{sec:curriculum}
+Learning everything at once is hard: on a crowded map with moving obstacles, a random policy almost always crashes
+before learning anything useful about reaching targets. We train through five levels of increasing difficulty
+($[a,b]$ means a random integer between $a$ and $b$):
+\begin{center}
+\begin{tabular}{@{}cccccl@{}}
+\toprule
+Level & Boxes & Moving discs & Checkpoints & Random robot & What is learnt \\
+\midrule
+0 & 0 & 0 & 0 & no & drive to a goal \\
+1 & $[1,4]$ & 0 & $[0,1]$ & no & go around obstacles \\
+2 & $[3,8]$ & 0 & $[1,3]$ & no & clutter, several checkpoints \\
+3 & $[3,8]$ & $[0,2]$ & $[1,4]$ & no & moving obstacles \\
+4 & $[0,8]$ & $[0,2]$ & $[0,4]$ & yes & robustness \\
+\bottomrule
+\end{tabular}
+\end{center}
+Every \num{20000} steps the policy, without exploration noise, drives the 50 validation maps of its current level.
+It moves up when it succeeds on at least $85\%$ of them, or after \num{400000} steps at that level. To avoid
+\emph{forgetting} easier situations, $20\%$ of training maps are drawn from a lower level, chosen at random.
+
+\subsection{Domain randomisation}
+\label{sec:randomization}
+A policy trained on one exact simulator can exploit its details and fail on the real robot. At level 4, every episode
+redraws the robot's parameters (all ranges assumed, to be narrowed after measuring the robot):
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Parameter & Range & Models \\
+\midrule
+$a_{\max}$ & $[0.3,0.8]\,\si{m/s^2}$ & motor strength, load \\
+$\alpha_{\max}$ & $[1.5,4]\,\si{rad/s^2}$ & same, for turning \\
+latency $D$ & $[1,5]$ steps (\SIrange{33}{167}{ms}) & network and serial delays \\
+$b_\omega$ & $[-0.05,0.05]\,\si{rad/s}$ & unequal wheels \\
+$\varepsilon_s,\ \varepsilon_\theta$ & $[-0.03,0.03]$ & wrong wheel radius / separation in odometry \\
+\bottomrule
+\end{tabular}
+\end{center}
+The idea is that the real robot then looks like one more sample of a family the policy already handles. The
+past-action inputs help here: they let the policy infer, from how the robot responds, which member of the family it is
+driving.
+
+\subsection{The training loop}
+\begin{algorithm}[h]
+\caption{Training (\file{tools/train\_rl.py})}
+\begin{algorithmic}[1]
+\State level $\gets 0$; initialise actor, critics, $\alpha$; empty buffer $\mathcal D$
+\While{total steps $<$ \num{1500000}}
+  \For{\num{20000} steps}
+    \State observe $o$, sample $a\sim\pi_\phi(\cdot\mid o)$, step the environment, store the transition in $\mathcal D$
+    \State one SAC update (critics, actor, $\alpha$, targets) on a batch of 256 from $\mathcal D$
+    \State on episode end: new random map (level, or a lower one with probability $0.2$)
+  \EndFor
+  \State $S\gets$ success rate on the 50 validation maps of the current level (deterministic policy)
+  \State save the policy and $\mathcal D$; keep the best policy of this level
+  \If{($S\ge 0.85$ or \num{400000} steps at this level) and level $<4$} \State level $\gets$ level $+1$ \EndIf
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+The script saves, in \file{outputs/rl/<date\_time>/}: the policy (\file{model.zip}), the replay buffer, the best policy
+of each level, a log of the validation scores, and copies of both configuration files, so every result can be traced to
+its exact settings. \texttt{Ctrl+C} saves before stopping, and \texttt{--resume} continues a stopped training. A full
+training is expected to take roughly 1--3 hours on the iMac; this is an estimate from the measured step rate, not a
+measurement.
+
+%=====================================================================================================================
+\section{Evaluation protocol}
+\label{sec:evaluation}
+%=====================================================================================================================
+
+\subsection{Metrics}
+On each test map, the deterministic policy $a=\tanh(\mu_\phi(o))$ drives once. We report, per level, over 100 maps:
+\begin{itemize}
+  \item \textbf{success rate}: all checkpoints, then the goal, reached in order;
+  \item \textbf{collision rate} and \textbf{timeout rate};
+  \item \textbf{time to finish} (successful runs only);
+  \item \textbf{smallest clearance}: the median over maps of $\min_t\kappa_t$, i.e.\ how close the robot came to touching.
+\end{itemize}
+With 100 maps, a success rate $\hat p$ has a standard error $\sqrt{\hat p(1-\hat p)/100}$, at most $5$ points. Differences
+of a few points between two policies are therefore not meaningful. Because RL results also depend on the random seed of
+training, the final comparison should use at least three training seeds.
+
+\subsection{Baselines}
+\begin{itemize}
+  \item \textbf{Random actions}: the floor. Any learnt policy must be far above it.
+  \item \textbf{Planner + PID} (\file{planner.py}): the shortest route around the inflated boxes, followed by the project's
+        PID (look-ahead \SI{15}{cm}, $k_p=2$). This baseline \emph{knows the whole map}, which the RL policy does not,
+        and ignores moving discs. It shows what a classical pipeline achieves on the same maps.
+\end{itemize}
+
+%=====================================================================================================================
+\section{Results so far}
+\label{sec:results}
+%=====================================================================================================================
+
+\subsection{Checks of the environment}
+Before training, \file{tests/check\_rl\_env.py} verifies that the environment is correct, because an RL agent will
+exploit any bug rather than report it.
+\begin{itemize}
+  \item \textbf{Ray casting} was compared with a slow, independent method (walking along each ray in \SI{2}{mm} steps
+        and testing the distance function) on 20 maps with boxes and discs. The largest difference was \SI{2.0}{mm},
+        i.e.\ the step size of the slow method.
+  \item Every generated map has a route to every target, and the robot starts collision-free.
+  \item The environment respects the Gymnasium and Stable-Baselines3 interfaces; the same seed gives the same episode,
+        and test maps do not depend on the training seed.
+  \item The problem of the symbolic controller (\file{controllers/symbolic/problem.yaml}) can be converted into an RL
+        map; the planner baseline solves it.
+\end{itemize}
+Baselines on 30 test maps per level:
+\begin{center}
+\begin{tabular}{@{}clrrrr@{}}
+\toprule
+Level & Policy & Success & Collision & Timeout & Return \\
+\midrule
+0 & planner + PID & 100\% & 0\% & 0\% & 14.7 \\
+  & random        & 0\%   & 67\% & 33\% & $-29.6$ \\
+1 & planner + PID & 97\%  & 3\% & 0\% & 20.0 \\
+  & random        & 0\%   & 90\% & 10\% & $-32.7$ \\
+2 & planner + PID & 93\%  & 7\% & 0\% & 32.3 \\
+  & random        & 0\%   & 97\% & 3\% & $-29.7$ \\
+3 & planner + PID & 63\%  & 37\% & 0\% & 20.4 \\
+  & random        & 0\%   & 100\% & 0\% & $-30.4$ \\
+4 & planner + PID & 70\%  & 30\% & 0\% & 21.5 \\
+  & random        & 0\%   & 97\% & 3\% & $-30.6$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+The planner's collisions at levels 1--2 were examined on 200 maps: in every case the robot was 5.6--8.8 cm off its planned
+route when it touched a box, while the route keeps only \SI{5}{cm} of margin. They come from the PID cutting corners,
+not from the environment. At levels 3--4 the extra failures are probably caused by the moving discs, which the planner ignores; this has not been checked map by map.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{rl_env_maps.png}
+  \caption{Test map 0 of each level, driven by the planner + PID. Grey: static boxes; orange: moving discs (position at
+  the end of the run); black square: start; red: checkpoints (numbered) and goal; blue: true path.}
+  \label{fig:maps}
+\end{figure}
+
+\subsection{A first training run}
+To check that the task can be learnt at all, SAC was trained for \num{100000} steps on level 0 only (empty arenas),
+and evaluated every \num{10000} steps on 100 test maps. (This early diagnostic used the test maps for monitoring; the
+final training script uses separate validation maps.)
+\begin{center}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Steps ($\times10^3$) & 10 & 20 & 30 & 40 & 50 & 60 & 70 & 80 & 90 & 100 \\
+\midrule
+Success (\%) & 35 & 85 & 57 & 81 & 95 & 97 & 99 & 96 & 100 & 100 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The policy learnt to reach the goal on every test map, in about 7 minutes. Two lessons: learning is \emph{not
+monotonic} (85\% then 57\%), so a single early evaluation says little; and generalisation is limited to what was
+trained. The same policy, never trained with obstacles, succeeded on 75\% of level-1 maps and collided on 24\%: it
+reaches goals but has not learnt avoidance, which is the purpose of the next levels. This is one seed.
+
+\subsection{Not done yet}
+The full curriculum training (levels 0--4), its evaluation on the test maps, and the comparison with the planner and
+the symbolic controller remain to be run.
+
+%=====================================================================================================================
+\section{From simulation to the real robot}
+\label{sec:sim2real}
+%=====================================================================================================================
+
+\subsection{Reducing the gap before fine-tuning}
+\begin{enumerate}
+  \item \textbf{System identification.} The latency and acceleration limits are assumptions. Recorded robot runs
+        (commands and poses at about \SI{30}{Hz}, \file{outputs/run\_*.csv}) can be replayed in the simulator: the
+        values of $D$, $a_{\max}$ and $\alpha_{\max}$ that best reproduce the recorded motion replace the guesses, and the
+        randomisation ranges are centred on them. Step responses (a speed step, a turn-rate step) give cleaner estimates.
+  \item \textbf{Robot radius}: measure it; it sets every safety margin.
+  \item \textbf{Sim-to-sim rehearsal}: before touching hardware, ``fine-tune'' on a deliberately different simulator
+        (other latency, drift, accelerations) with only 10--20 minutes of simulated driving. If the method cannot adapt
+        to a change we made ourselves, it will not adapt to the real robot.
+\end{enumerate}
+
+\subsection{Fine-tuning on the robot}
+The same SAC agent continues learning from real data, in short sessions:
+\begin{enumerate}
+  \item the robot drives a few runs with the current policy (and small exploration noise), and logs the transitions;
+  \item on the laptop, SAC updates the networks on a mix of real and simulated transitions (the simulated buffer is
+        kept, which limits forgetting);
+  \item the new policy is copied to the robot, and the cycle repeats.
+\end{enumerate}
+Rules: a learning rate 3--10 times lower than in simulation; little exploration noise; a \emph{safety layer outside
+the network} (speed cap, emergency stop when an obstacle is too close or the robot leaves the arena); and keep the best
+policy so far, to roll back if a session makes things worse. The real reward is computed from the measured pose, as in
+simulation; because odometry drifts, the final position should also be checked with a tape measure.
+
+On the Raspberry Pi, the policy runs as a small NumPy forward pass of the actor (two matrix products and a $\tanh$),
+so PyTorch is not needed on the robot. The ROS node currently written for the PID must be generalised to load either
+controller.
+
+%=====================================================================================================================
+\section{Limitations and open questions}
+\label{sec:limits}
+%=====================================================================================================================
+\begin{itemize}
+  \item \textbf{No LiDAR on the robot yet.} According to the robot notes, the LiDAR is not connected. Without a range
+        sensor, unknown obstacles cannot be avoided; with a known map, \texttt{scan.source: map} works, at the cost of
+        odometry drift shifting the obstacles.
+  \item \textbf{No safety guarantee.} Unlike the symbolic controller, a learnt policy offers no proof that it never
+        collides; the evaluation gives a rate, not a guarantee. An independent safety layer is required on the robot.
+  \item \textbf{Memoryless policy.} The policy sees the present and \SI{0.5}{s} of past. In dead ends that require
+        remembering where it has already been, it may oscillate. Remedies: a recurrent policy, or intermediate targets
+        from a planner when a map is known.
+  \item \textbf{Moving obstacles} move in straight lines and ignore the robot; real moving obstacles (people) behave
+        differently.
+  \item \textbf{Assumed values}: latency, acceleration limits, noise levels, robot radius and all randomisation ranges
+        must be measured or justified.
+  \item \textbf{Free checkpoint order} uses straight-line distances, which can be poor when obstacles are known
+        to force long detours.
+\end{itemize}
+
+\paragraph{Questions for the instructor.} Will obstacle positions be given before a run, or must the robot detect
+them? Can obstacles move? Is the checkpoint order given?
+
+%=====================================================================================================================
+\section{How to run it}
+%=====================================================================================================================
+From the project folder, once:
+\begin{verbatim}
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-rl.txt
+\end{verbatim}
+Then:
+{\small
+\begin{verbatim}
+python tests/check_rl_env.py                          # checks, about 20 s
+python tools/train_rl.py --quick                      # 10-minute try, levels 0-1
+python tools/train_rl.py                              # full training, about 1-3 h
+python tools/train_rl.py --resume outputs/rl/<run>    # continue
+python tools/eval_rl.py outputs/rl/<run>/model.zip --planner
+\end{verbatim}}
+
+%=====================================================================================================================
+\section*{References}
+%=====================================================================================================================
+\begin{itemize}[leftmargin=*]
+  \item R.~S.~Sutton, A.~G.~Barto. \emph{Reinforcement Learning: An Introduction}, 2nd ed., MIT Press, 2018.
+  \item T.~Haarnoja, A.~Zhou, P.~Abbeel, S.~Levine. Soft Actor-Critic: Off-policy maximum entropy deep reinforcement
+        learning with a stochastic actor. \emph{ICML}, 2018.
+  \item T.~Haarnoja et al. Soft Actor-Critic algorithms and applications. arXiv:1812.05905, 2018 (automatic temperature).
+  \item S.~Fujimoto, H.~van Hoof, D.~Meger. Addressing function approximation error in actor-critic methods (TD3,
+        clipped double-Q). \emph{ICML}, 2018.
+  \item A.~Y.~Ng, D.~Harada, S.~Russell. Policy invariance under reward transformations: theory and application to
+        reward shaping. \emph{ICML}, 1999.
+  \item J.~Tobin et al. Domain randomization for transferring deep neural networks from simulation to the real world.
+        \emph{IROS}, 2017.
+  \item Y.~Bengio, J.~Louradour, R.~Collobert, J.~Weston. Curriculum learning. \emph{ICML}, 2009.
+  \item A.~Raffin et al. Stable-Baselines3: reliable reinforcement learning implementations. \emph{JMLR} 22(268), 2021.
+  \item A.~Williams, S.~Barrus, R.~K.~Morley, P.~Shirley. An efficient and robust ray-box intersection algorithm.
+        \emph{Journal of Graphics Tools}, 2005 (slab method).
+\end{itemize}
+
+\end{document}

@@ -102,10 +102,24 @@ class Router:
             a.append(idx[p][ok]); b.append(idx[q][ok]); w.append(np.full(ok.sum(), res * np.hypot(di, dj)))
         self.edges = np.concatenate(a), np.concatenate(b), np.concatenate(w)
 
-    def _near(self, pos, radius):
+    def _near(self, pos, radius, allowed=None):
         d = np.hypot(*(self.pts - pos).T)
-        near = np.flatnonzero(self.free & (d <= radius))
+        near = np.flatnonzero((self.free if allowed is None else allowed) & (d <= radius))
         return near, d[near]
+
+    def _entry(self, pos, allowed):
+        """Grid points from which a route can start: the allowed ones close to pos, else the closest allowed one."""
+        near, d = self._near(pos, 2 * self.res, allowed)
+        if len(near) == 0 and allowed.any():                  # squeezed against an obstacle
+            points = np.flatnonzero(allowed)
+            d_all = np.hypot(*(self.pts[points] - pos).T)
+            near, d = points[[d_all.argmin()]], d_all[[d_all.argmin()]]
+        return near, d
+
+    def connected(self, field, pos):
+        """Is there really a route from pos to the target?"""
+        near, _ = self._entry(pos, self.free)
+        return bool(np.isfinite(field["dist"][near]).any())
 
     def field(self, target):
         """(distance to `target`, next grid point on the way) for every grid point."""
@@ -118,18 +132,14 @@ class Router:
         return {"target": np.asarray(target, float), "dist": dist, "parent": parent}
 
     def distance(self, field, pos):
-        """Route length from any position to the field's target (inf = no route)."""
+        """Route length from any position to the field's target. Always finite on a solvable map: boxes can enclose
+        pockets of free points cut off from the target, so only points that do reach it are used (an infinite
+        distance here would give a nan reward and destroy the networks)."""
         direct = float(np.hypot(*(field["target"] - pos)))
         if direct <= 2 * self.res:
             return direct
-        near, d = self._near(pos, 2 * self.res)
-        if len(near) == 0:                                    # squeezed against an obstacle: use the closest free point
-            free = np.flatnonzero(self.free)
-            if len(free) == 0:
-                return np.inf
-            d_all = np.hypot(*(self.pts[free] - pos).T)
-            near, d = free[[d_all.argmin()]], d_all[[d_all.argmin()]]
-        return float((d + field["dist"][near]).min())
+        near, d = self._entry(pos, self.free & np.isfinite(field["dist"][:-1]))
+        return float((d + field["dist"][near]).min()) if len(near) else np.inf
 
     def route(self, field, pos):
         """Way-points from pos to the target (needs to know the whole map: only for the planner baseline)."""
@@ -185,7 +195,7 @@ def random_map(rng, rl, level, max_tries=200):
         targets = [*checkpoints, goal]
         router = Router(world, clearance)
         fields = [router.field(t) for t in targets]
-        if not all(np.isfinite(router.distance(f, start)) for f in fields):
+        if not all(router.connected(f, start) for f in fields):
             continue
 
         movers = []

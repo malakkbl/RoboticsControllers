@@ -53,6 +53,13 @@ for i in range(20):
         worst = max(worst, abs(slow - r))
     assert env.clearance() > 0 and np.isfinite(env.route_length)
 assert worst < 0.01, f"ray casting is off by {worst:.3f} m"
+for level in (1, 2, 3):                                       # the route length must be finite wherever the robot can be
+    e, rng = NavEnv(level=level), np.random.default_rng(level)
+    for i in range(1000, 1050):
+        e.reset(options={"test_map": i})
+        pts = rng.uniform(e.map.bounds[:2], e.map.bounds[2:], (100, 2))
+        for q in pts[e.map.static_distance(pts) > e.rl["robot_radius"]]:
+            assert all(np.isfinite(e.router.distance(f, q)) for f in e.fields), f"level {level}, map {i}: no route from {q}"
 print(f"1. LiDAR agrees with the slow method (largest difference {1000 * worst:.1f} mm)")
 
 assert pool_scan([0.0, np.pi / 2, -np.pi / 2], [0.5, 0.7, np.inf], 4, 2.0).tolist() == [0.5, 0.7, 2.0, 2.0]

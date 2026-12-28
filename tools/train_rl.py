@@ -14,6 +14,7 @@ Test maps (0-999) are never used here: score the result with tools/eval_rl.py.
 import argparse, csv, pathlib, shutil, sys, time
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+import numpy as np
 import torch
 import yaml
 from stable_baselines3 import SAC
@@ -43,8 +44,15 @@ if a.resume:
     run = a.resume
     state = yaml.safe_load((run / "state.yaml").read_text())
     env = NavEnv(level=state["level"], rl=yaml.safe_load((run / "config_rl.yaml").read_text()))
+    env.set_level(state["level"], review=a.review)
     model = SAC.load(run / "model.zip", env=env, device=a.device)
+    if not all(torch.isfinite(x).all() for x in model.policy.state_dict().values()):
+        sys.exit(f"{run / 'model.zip'} contains nan: it cannot be continued, use one of the best_level*.zip files")
     model.load_replay_buffer(run / "replay_buffer.pkl")
+    bad = ~np.isfinite(model.replay_buffer.rewards)           # runs made before the route-distance fix can hold some
+    model.replay_buffer.rewards[bad] = 0.0
+    if bad.any():
+        print(f"repaired {bad.sum()} invalid rewards in the replay buffer")
     print(f"continuing {run} at level {state['level']}, step {model.num_timesteps}")
 else:
     run = ROOT / "outputs" / "rl" / time.strftime("%Y%m%d_%H%M%S")
