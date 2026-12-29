@@ -1,0 +1,7 @@
+gains,delay,test,top_speed
+"current gains (2.125, 0.15 m)",10,frozen speed (no proof for changes),0.293
+"current gains (2.125, 0.15 m)",10,Theorem 1: one P,0.279883
+"current gains (2.125, 0.15 m)",10,"Theorem 2: P(v), bounded rate",0.279883
+"current gains (2.125, 0.15 m)",12,frozen speed (no proof for changes),0.221
+"current gains (2.125, 0.15 m)",12,Theorem 1: one P,0.219727
+"current gains (2.125, 0.15 m)",12,"Theorem 2: P(v), bounded rate",0.219727

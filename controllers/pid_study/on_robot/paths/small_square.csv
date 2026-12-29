@@ -1,0 +1,6 @@
+# square, side 0.8 m (corners are rounded by the dashboard). x,y in metres (x = ahead, y = left)
+0.0000,0.0000
+0.8000,0.0000
+0.8000,0.8000
+0.0000,0.8000
+0.0000,0.0000

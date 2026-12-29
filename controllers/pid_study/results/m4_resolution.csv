@@ -1,0 +1,22 @@
+method,path,rms_scored_cm,rms_to_line_cm,max_scored_cm,max_to_line_cm,turn_rate_needed,time_at_limit_%
+Simple rule,circle (tuning),1.3557,1.32427,3.26852,3.25019,0.875031,0
+Simple rule,square (tuning),1.05596,1.01576,2.42448,2.38262,1.25298,14.9798
+Simple rule,figure8 (tuning),1.76752,1.74356,3.54521,3.52172,2.13402,25.1863
+Simple rule,waypoints,0.876141,0.827102,1.97487,1.93186,1.25298,9.34959
+Simple rule,figure8,0.531574,0.448081,1.23756,1.15105,1.42623,11.5959
+Simple rule,square,0.726052,0.666838,1.93266,1.86722,1.25298,9.92701
+Simple rule,circle0.8,0.725064,0.665537,1.71911,1.67283,0.315357,0
+Feedforward,circle (tuning),0.287718,0.0297409,0.501285,0.115303,0.875031,0
+Feedforward,square (tuning),1.75745,1.73389,4.3627,4.34029,1.25298,20.2532
+Feedforward,figure8 (tuning),3.71326,3.70225,9.6912,9.68782,2.13402,26.5023
+Feedforward,waypoints,2.02017,1.9995,5.64864,5.63368,1.25298,18.0873
+Feedforward,figure8,1.94293,1.92181,5.23725,5.21384,1.42623,19.9063
+Feedforward,square,1.81976,1.79704,4.61849,4.59792,1.25298,16.2202
+Feedforward,circle0.8,0.285853,0.0118489,0.498475,0.0613126,0.315357,0
+"Feedforward, slowing",circle (tuning),0.28139,0.0281483,0.49823,0.112388,0.875031,0
+"Feedforward, slowing",square (tuning),0.300804,0.0920565,0.544425,0.234219,1.25298,0
+"Feedforward, slowing",figure8 (tuning),0.307905,0.107975,0.544008,0.23285,2.13402,0
+"Feedforward, slowing",waypoints,0.304596,0.101492,0.552244,0.264555,1.25298,0
+"Feedforward, slowing",figure8,0.295323,0.0636842,0.511601,0.126933,1.42623,0
+"Feedforward, slowing",square,0.298956,0.082348,0.538641,0.238915,1.25298,0
+"Feedforward, slowing",circle0.8,0.285853,0.0118489,0.498475,0.0613126,0.315357,0

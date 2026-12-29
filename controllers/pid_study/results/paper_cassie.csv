@@ -1,0 +1,121 @@
+seed,v,method,trials,cost,violations
+0,0.1,simulation only,0,1.19629,0
+0,0.1,"simulation, then corrections",10,0.834689,0
+0,0.1,real trials only,10,0.852687,3
+0,0.15,simulation only,0,1.3617,0
+0,0.15,"simulation, then corrections",10,1.068,0
+0,0.15,real trials only,10,1.06131,3
+0,0.2,simulation only,0,1.81122,0
+0,0.2,"simulation, then corrections",10,1.55197,0
+0,0.2,real trials only,10,1.43764,5
+0,0.25,simulation only,0,2.37104,0
+0,0.25,"simulation, then corrections",10,2.08892,1
+0,0.25,real trials only,10,2.13309,8
+1,0.1,simulation only,0,1.05905,0
+1,0.1,"simulation, then corrections",10,0.830769,0
+1,0.1,real trials only,10,1.24564,5
+1,0.15,simulation only,0,1.3617,0
+1,0.15,"simulation, then corrections",10,1.18082,0
+1,0.15,real trials only,10,1.09986,4
+1,0.2,simulation only,0,1.88798,0
+1,0.2,"simulation, then corrections",10,1.43764,0
+1,0.2,real trials only,10,1.77947,7
+1,0.25,simulation only,0,2.37104,0
+1,0.25,"simulation, then corrections",10,2.08452,2
+1,0.25,real trials only,10,2.17585,8
+2,0.1,simulation only,0,1.10999,0
+2,0.1,"simulation, then corrections",10,0.868673,0
+2,0.1,real trials only,10,0.936311,3
+2,0.15,simulation only,0,1.26808,0
+2,0.15,"simulation, then corrections",10,1.07967,0
+2,0.15,real trials only,10,1.05785,5
+2,0.2,simulation only,0,1.81122,0
+2,0.2,"simulation, then corrections",10,1.41547,0
+2,0.2,real trials only,10,1.67153,5
+2,0.25,simulation only,0,2.37104,0
+2,0.25,"simulation, then corrections",10,2.11688,2
+2,0.25,real trials only,10,2.92112,9
+3,0.1,simulation only,0,1.10999,0
+3,0.1,"simulation, then corrections",10,0.868673,0
+3,0.1,real trials only,10,0.962273,3
+3,0.15,simulation only,0,1.3617,0
+3,0.15,"simulation, then corrections",10,1.02073,0
+3,0.15,real trials only,10,1.12949,4
+3,0.2,simulation only,0,1.88798,0
+3,0.2,"simulation, then corrections",10,1.41547,0
+3,0.2,real trials only,10,1.81122,5
+3,0.25,simulation only,0,2.37104,0
+3,0.25,"simulation, then corrections",10,2.08452,1
+3,0.25,real trials only,10,2.61957,9
+4,0.1,simulation only,0,1.05905,0
+4,0.1,"simulation, then corrections",10,0.852687,0
+4,0.1,real trials only,10,1.04409,4
+4,0.15,simulation only,0,1.78366,0
+4,0.15,"simulation, then corrections",10,1.06009,0
+4,0.15,real trials only,10,1.25357,3
+4,0.2,simulation only,0,1.77879,0
+4,0.2,"simulation, then corrections",10,1.4509,0
+4,0.2,real trials only,10,1.55197,5
+4,0.25,simulation only,0,2.42732,0
+4,0.25,"simulation, then corrections",10,2.11688,2
+4,0.25,real trials only,10,2.09476,8
+5,0.1,simulation only,0,1.05905,0
+5,0.1,"simulation, then corrections",10,0.830769,0
+5,0.1,real trials only,10,0.961123,3
+5,0.15,simulation only,0,1.3617,0
+5,0.15,"simulation, then corrections",10,1.00419,0
+5,0.15,real trials only,10,1.05785,3
+5,0.2,simulation only,0,1.89025,0
+5,0.2,"simulation, then corrections",10,1.4509,0
+5,0.2,real trials only,10,1.5365,5
+5,0.25,simulation only,0,2.25685,0
+5,0.25,"simulation, then corrections",10,2.1538,2
+5,0.25,real trials only,10,2.25685,7
+6,0.1,simulation only,0,1.05905,0
+6,0.1,"simulation, then corrections",10,0.852687,0
+6,0.1,real trials only,10,0.82979,3
+6,0.15,simulation only,0,1.1867,0
+6,0.15,"simulation, then corrections",10,1.068,0
+6,0.15,real trials only,10,1.00419,5
+6,0.2,simulation only,0,1.77879,0
+6,0.2,"simulation, then corrections",10,1.41547,0
+6,0.2,real trials only,10,3.51998,9
+6,0.25,simulation only,0,2.58247,0
+6,0.25,"simulation, then corrections",10,2.23899,1
+6,0.25,real trials only,10,2.09476,7
+7,0.1,simulation only,0,1.10999,0
+7,0.1,"simulation, then corrections",10,0.864369,0
+7,0.1,real trials only,10,0.924764,3
+7,0.15,simulation only,0,1.54374,0
+7,0.15,"simulation, then corrections",10,1.01535,0
+7,0.15,real trials only,10,1.16101,4
+7,0.2,simulation only,0,1.88798,0
+7,0.2,"simulation, then corrections",10,1.43764,0
+7,0.2,real trials only,10,1.80829,6
+7,0.25,simulation only,0,2.37104,0
+7,0.25,"simulation, then corrections",10,2.08452,1
+7,0.25,real trials only,10,2.64768,9
+8,0.1,simulation only,0,1.10999,0
+8,0.1,"simulation, then corrections",10,0.846257,0
+8,0.1,real trials only,10,0.914755,4
+8,0.15,simulation only,0,1.26808,0
+8,0.15,"simulation, then corrections",10,1.01535,0
+8,0.15,real trials only,10,1.31208,5
+8,0.2,simulation only,0,1.77879,0
+8,0.2,"simulation, then corrections",10,1.50346,0
+8,0.2,real trials only,10,1.99329,7
+8,0.25,simulation only,0,2.37104,0
+8,0.25,"simulation, then corrections",10,2.17804,1
+8,0.25,real trials only,10,2.248,7
+9,0.1,simulation only,0,1.10999,0
+9,0.1,"simulation, then corrections",10,0.864369,0
+9,0.1,real trials only,10,0.830769,2
+9,0.15,simulation only,0,1.14664,0
+9,0.15,"simulation, then corrections",10,1.068,0
+9,0.15,real trials only,10,1.11405,4
+9,0.2,simulation only,0,1.77879,0
+9,0.2,"simulation, then corrections",10,1.50346,0
+9,0.2,real trials only,10,1.42389,6
+9,0.25,simulation only,0,2.5319,0
+9,0.25,"simulation, then corrections",10,2.1201,1
+9,0.25,real trials only,10,2.17257,8

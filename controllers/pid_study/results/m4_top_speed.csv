@@ -1,0 +1,50 @@
+method,run,group,v,path_set,path,plant,seed,failed,cost,rmse_cm,max_after3s_cm,effort,time_s
+Current gains,0,tuning,0.25,tuning,circle,nominal,0,False,1.4233,1.27178,1.91543,0.303059,14.4667
+Current gains,0,tuning,0.25,tuning,square,nominal,0,False,3.62668,3.27485,6.25783,0.703665,18.3
+Current gains,0,tuning,0.25,tuning,figure8,nominal,0,False,3.53931,3.286,6.70365,0.50663,24.7333
+Current gains,0,held-out paths,0.25,heldout,waypoints,nominal,0,False,2.58625,2.21764,4.81249,0.737221,17.1
+Current gains,0,held-out paths,0.25,heldout,figure8,nominal,0,False,1.71763,1.53319,3.87451,0.368892,29.4333
+Current gains,0,held-out paths,0.25,heldout,square,nominal,0,False,3.19155,2.80781,6.29557,0.767476,24.6
+Current gains,0,held-out paths,0.25,heldout,circle0.8,nominal,0,False,0.84843,0.790371,1.23602,0.116117,24.2333
+Simple rule,0,tuning,0.25,tuning,circle,nominal,0,False,1.49868,1.3557,3.26852,0.285953,14.4
+Simple rule,0,tuning,0.25,tuning,square,nominal,0,False,1.26845,1.05596,2.42448,0.424983,16.4333
+Simple rule,0,tuning,0.25,tuning,figure8,nominal,0,False,1.92981,1.76752,3.54521,0.324561,22.3333
+Simple rule,0,held-out paths,0.25,heldout,waypoints,nominal,0,False,1.08606,0.876141,1.97487,0.41983,16.3667
+Simple rule,0,held-out paths,0.25,heldout,figure8,nominal,0,False,0.660499,0.531574,1.23756,0.25785,29
+Simple rule,0,held-out paths,0.25,heldout,square,nominal,0,False,0.88041,0.726052,1.93266,0.308715,22.8
+Simple rule,0,held-out paths,0.25,heldout,circle0.8,nominal,0,False,0.78158,0.725064,1.71911,0.113034,24.2667
+"Simple rule, slowing",0,tuning,0.25,tuning,circle,nominal,0,False,1.15041,1.01791,2.33191,0.265001,18.4
+"Simple rule, slowing",0,tuning,0.25,tuning,square,nominal,0,False,0.466358,0.345425,0.628744,0.241866,27.4667
+"Simple rule, slowing",0,tuning,0.25,tuning,figure8,nominal,0,False,0.449141,0.332776,0.575384,0.23273,50.2667
+"Simple rule, slowing",0,held-out paths,0.25,heldout,waypoints,nominal,0,False,0.45761,0.345927,0.666985,0.223366,27.0333
+"Simple rule, slowing",0,held-out paths,0.25,heldout,figure8,nominal,0,False,0.465849,0.358114,0.631293,0.215469,45.4333
+"Simple rule, slowing",0,held-out paths,0.25,heldout,square,nominal,0,False,0.43152,0.333955,0.643382,0.195131,34.5
+"Simple rule, slowing",0,held-out paths,0.25,heldout,circle0.8,nominal,0,False,0.78158,0.725064,1.71911,0.113034,24.2667
+Feedforward,0,tuning,0.25,tuning,circle,nominal,0,False,0.347049,0.287718,0.501285,0.118662,13.8333
+Feedforward,0,tuning,0.25,tuning,square,nominal,0,False,1.98381,1.75745,4.3627,0.452719,15.7667
+Feedforward,0,tuning,0.25,tuning,figure8,nominal,0,False,3.82257,3.71326,9.6912,0.218609,21.6
+Feedforward,0,held-out paths,0.25,heldout,waypoints,nominal,0,False,2.24963,2.02017,5.64864,0.458931,16
+Feedforward,0,held-out paths,0.25,heldout,figure8,nominal,0,False,2.09893,1.94293,5.23725,0.311987,28.4333
+Feedforward,0,held-out paths,0.25,heldout,square,nominal,0,False,1.99045,1.81976,4.61849,0.341377,22.3667
+Feedforward,0,held-out paths,0.25,heldout,circle0.8,nominal,0,False,0.317724,0.285853,0.498475,0.063741,23.8667
+"Feedforward, slowing",0,tuning,0.25,tuning,circle,nominal,0,False,0.315176,0.28139,0.49823,0.0675714,17.9333
+"Feedforward, slowing",0,tuning,0.25,tuning,square,nominal,0,False,0.362912,0.300804,0.544425,0.124215,27
+"Feedforward, slowing",0,tuning,0.25,tuning,figure8,nominal,0,False,0.344167,0.307905,0.544008,0.0725237,49.5333
+"Feedforward, slowing",0,held-out paths,0.25,heldout,waypoints,nominal,0,False,0.368603,0.304596,0.552244,0.128014,26.6333
+"Feedforward, slowing",0,held-out paths,0.25,heldout,figure8,nominal,0,False,0.33238,0.295323,0.511601,0.0741132,44.7333
+"Feedforward, slowing",0,held-out paths,0.25,heldout,square,nominal,0,False,0.34883,0.298956,0.538641,0.0997473,34.0667
+"Feedforward, slowing",0,held-out paths,0.25,heldout,circle0.8,nominal,0,False,0.317724,0.285853,0.498475,0.063741,23.8667
+"Feedforward [snapped, no align]",0,tuning,0.25,tuning,circle,nominal,0,False,0.494209,0.28827,0.50561,0.411878,13.8333
+"Feedforward [snapped, no align]",0,tuning,0.25,tuning,square,nominal,0,False,2.01616,1.77578,4.50395,0.480774,15.6667
+"Feedforward [snapped, no align]",0,tuning,0.25,tuning,figure8,nominal,0,False,4.75783,4.63625,11.8184,0.24316,21.7
+"Feedforward [snapped, no align]",0,held-out paths,0.25,heldout,waypoints,nominal,0,False,2.35156,2.10853,5.95482,0.486056,15.9
+"Feedforward [snapped, no align]",0,held-out paths,0.25,heldout,figure8,nominal,0,False,2.23128,2.06848,5.67292,0.3256,28.2667
+"Feedforward [snapped, no align]",0,held-out paths,0.25,heldout,square,nominal,0,False,2.08846,1.90721,4.91538,0.362504,22.2667
+"Feedforward [snapped, no align]",0,held-out paths,0.25,heldout,circle0.8,nominal,0,False,0.379268,0.285395,0.493464,0.187746,23.8667
+"Feedforward, slowing [snapped, no align]",0,tuning,0.25,tuning,circle,nominal,0,False,0.527591,0.281189,0.499067,0.492804,17.9333
+"Feedforward, slowing [snapped, no align]",0,tuning,0.25,tuning,square,nominal,0,False,0.542881,0.300451,0.541885,0.48486,27
+"Feedforward, slowing [snapped, no align]",0,tuning,0.25,tuning,figure8,nominal,0,False,0.561084,0.309472,0.546916,0.503224,49.5333
+"Feedforward, slowing [snapped, no align]",0,held-out paths,0.25,heldout,waypoints,nominal,0,False,0.523876,0.306512,0.563701,0.434727,26.6667
+"Feedforward, slowing [snapped, no align]",0,held-out paths,0.25,heldout,figure8,nominal,0,False,0.520584,0.295423,0.517967,0.450323,44.7333
+"Feedforward, slowing [snapped, no align]",0,held-out paths,0.25,heldout,square,nominal,0,False,0.489579,0.300107,0.541784,0.378944,34.0667
+"Feedforward, slowing [snapped, no align]",0,held-out paths,0.25,heldout,circle0.8,nominal,0,False,0.379268,0.285395,0.493464,0.187746,23.8667

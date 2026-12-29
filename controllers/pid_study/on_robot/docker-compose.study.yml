@@ -1,0 +1,5 @@
+# The dashboard with the study's controllers. From the project folder:
+#   docker compose -f dashboard/docker-compose.yml -f controllers/pid_study/on_robot/docker-compose.study.yml up -d --build
+services:
+  dashboard:
+    command: ["uvicorn", "study_dashboard:app", "--app-dir", "/project/controllers/pid_study/on_robot", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
