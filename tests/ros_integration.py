@@ -161,7 +161,7 @@ def main():
 
     print("D: tuning on a tiny shape")
     res = tmp / "D.yaml"
-    r = scenario(rec, "D", ["start_pose:=[0.0, 0.0, 0.0]"], [f"config_file:={tfile}", f"result_file:={res}", "live_file:=/tmp/D_live.csv"], 200,
+    r = scenario(rec, "D", ["start_pose:=[0.0, 0.0, 0.0]"], ["compare:=false", f"config_file:={tfile}", f"result_file:={res}", "live_file:=/tmp/D_live.csv"], 200,
                  until_node_exit=True, script="tune_node.py")
     nz = [(v, w) for _, v, w in rec.cmds]
     check(r["exited"] and r["code"] == 0, "tuning node finished by itself and exited cleanly", failures, r["node_log"])
@@ -188,7 +188,7 @@ def main():
     ecfg = yaml.safe_load(tfile.read_text()); ecfg["tuning"]["abort_cte"] = 0.001; ecfg["tuning"]["settle_s"] = 0.3
     (tmp / "E_cfg.yaml").write_text(yaml.safe_dump(ecfg))
     res = tmp / "E.yaml"
-    r = scenario(rec, "E", ["start_pose:=[0.0, 0.0, 0.0]"], [f"config_file:={tmp / 'E_cfg.yaml'}", f"result_file:={res}"], 60,
+    r = scenario(rec, "E", ["start_pose:=[0.0, 0.0, 0.0]"], ["compare:=false", f"config_file:={tmp / 'E_cfg.yaml'}", f"result_file:={res}"], 60,
                  until_node_exit=True, script="tune_node.py")
     out = yaml.safe_load(res.read_text()) if res.exists() else {}
     check(r["exited"] and r["code"] == 0, "node stopped by itself after the failures", failures, r["node_log"])
@@ -204,7 +204,7 @@ def main():
 
     print("G: pose lost during tuning")
     res = tmp / "G.yaml"
-    r = scenario(rec, "G", ["start_pose:=[0.0, 0.0, 0.0]", "drop_pose_after:=12.0"], [f"config_file:={tfile}", f"result_file:={res}"], 40,
+    r = scenario(rec, "G", ["start_pose:=[0.0, 0.0, 0.0]", "drop_pose_after:=12.0"], ["compare:=false", f"config_file:={tfile}", f"result_file:={res}"], 40,
                  until_node_exit=True, script="tune_node.py")
     t_last_pose = rec.poses[-1][0]
     after = [(v, w) for t, v, w in rec.cmds if t > t_last_pose + 0.6]

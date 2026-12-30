@@ -272,17 +272,40 @@ Sharp corners are replaced by circular arcs before the controller sees the path 
 - It is applied automatically to path files and presets by `ros/pid_node.py`; override with `-p corner_radius:=0.1` (or `0` to follow the corners as given).
 - In the simulator (square, robot starting on the path) it cuts the time with the steering at its limit from 1.4 s to 0.2 s and the run ends about 1 s sooner, but the robot strays about 3 cm further from the path you asked for. A bigger radius means a smoother drive and a bigger deviation.
 
-### Tuning the gains (online, lap by lap)
-The robot drives the shapes in `tuning.paths` (circle, square, figure-8; edit them in `config.yaml` to fit your space) again and again with different `kp` / `kd` (`ki` can be added in `tuning.tune`). After each round it is scored on tracking error and steering jitter, and the next gains are chosen by a simple hill climb (change one gain, keep it only if it is clearly better, otherwise undo it). At the end the start gains and the best gains are measured once more, and the best are only reported if they still win.
+### Testing all the tuning methods (default)
+`ros/tune_node.py` tests all the tuning methods in one session, at 0.15 m/s and then at 0.20 m/s. The robot drives the shapes in `tuning.paths` (circle, square, figure-8) again and again; one trial = all the shapes once. For each speed:
+1. **Search:** hill climb, safe BO, policy search, BO and random search get 10 trials each to find good `kp` and lookahead (`ki` = `kd` = 0).
+2. **Final:** the current gains, the best gains of each method and the 3 ready-made settings of the PID study (`rule`, `rule_slow`, `ff_slow`) are each driven 3 more times. Only these runs decide the ranking.
+
+Prepare the robot as for the single tuning below (terminal 3, clear area of 2 m x 2 m, odometry reset), with a hand on the power switch: random search and BO try bad gains on purpose.
+```bash
+# 1. the plan. The robot does NOT move.
+python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml -p plan_only:=true
+# 2. a short first try (about 10 minutes)
+python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml -p v_ref:=0.15 -p max_evals:=3 -p final_runs:=1 -p shapes:=circle
+# 3. everything (almost 4 hours in the simulator)
+python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml
+# after a stop (empty battery, Ctrl+C): the same command plus resume. Finished trials are not driven again.
+python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml -p resume:=last
+```
+`resume:=last` takes the newest session: after step 2, step 3 starts a new one. Results are saved after every trial in `~/malak_pid/outputs/compare_<date>_<time>/`: read `summary.txt` (ranking and best gains per speed); `trials.csv` holds every trial and `runs/` the recorded motion. Copy the folder to the Mac as in Run 10.
+
+- A trial is stopped and counts as failed at 10 cm from the path (`abort_cm`). After 3 failures in a row the current gains are driven as a check; if they fail too, the session stops.
+- The time is not in the cost, and the settings that slow down in turns take longer: compare the time column too.
+- "NOT A CLEAR WIN" in the summary means that the final runs of the first candidates overlap. One session finds the best **gains** for this robot; it does not prove which **method** is best in general, because each search is run once.
+- Gains found at 0.20 m/s are for 0.20 m/s. The dashboard drives at 0.15 m/s.
+
+### Tuning with the hill climb alone (online, lap by lap)
+With `-p compare:=false`, the robot drives the shapes in `tuning.paths` (circle, square, figure-8; edit them in `config.yaml` to fit your space) again and again with different `kp` / `kd` (`ki` can be added in `tuning.tune`). After each round it is scored on tracking error and steering jitter, and the next gains are chosen by a simple hill climb (change one gain, keep it only if it is clearly better, otherwise undo it). At the end the start gains and the best gains are measured once more, and the best are only reported if they still win.
 
 Run it in terminal 3 (Run 1 to 5 done, the robot on the floor at the centre of a clear area of about 2 m x 2 m, facing the way the shapes should go, odometry reset as in Run 7). Open the live picture (Run 8) to watch it: it shows every shape as it is driven, titled with the evaluation number and the gains being tried, and the short trips back to the start.
 ```bash
 # 1. the plan: shapes, gains, bounds, time needed. The robot does NOT move.
-python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml -p plan_only:=true
+python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml -p compare:=false -p plan_only:=true
 # 2. a short first try (watch it, be ready to stop it)
-python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml -p v_ref:=0.15 -p max_evals:=4
+python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml -p compare:=false -p v_ref:=0.15 -p max_evals:=4
 # 3. the real tuning (up to about 30 minutes at v_ref 0.15, often fewer; the plan of step 1 prints the estimate)
-python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml -p v_ref:=0.15
+python3 ros/tune_node.py --ros-args --params-file ros/cc_robot_params.yaml -p compare:=false -p v_ref:=0.15
 ```
 At the end it prints, and saves under `outputs/tuning_<date>_<time>.yaml` (on the Pi, in `~/malak_pid/outputs/`), the line to paste under `controllers.pid` in `config.yaml`, for example the first real tuning (circle, square and figure-8 at `v_ref` 0.15) gave `heading: {kp: 0.938, ki: 0, kd: 0.0375}`, which lowered the cost from 4.9 to 2.2. Copy the file to the Mac as in Run 10, and update `config.yaml` there (then Run 1 again).
 
@@ -304,6 +327,7 @@ At the end it prints, and saves under `outputs/tuning_<date>_<time>.yaml` (on th
 | `ros/pid_node.py` | the ROS 2 node: pose in, speed command out, 30 Hz; `dry_run`, run log (`outputs/run_*.csv`), live stream (`outputs/live.csv`), topics `/pid/path` and `/pid/target`. All its `-p` options are listed in its header. |
 | `ros/cc_robot_params.yaml` | the settings for this robot: pose from `/odometry/filtered` (`Odometry`), commands to `/cmd_vel`. Use with `--params-file`. |
 | `ros/env.sh` | the environment for every terminal (Humble, CycloneDDS, domain 0): `source ros/env.sh` |
+| `common/method_comparison.py`, `tests/test_method_comparison.py` | the comparison of all the tuning methods that `ros/tune_node.py` runs by default, and its checks in the simulator |
 | `ros/tune_node.py`, `common/tuning.py`, `tools/tune_sim.py` | the online gain tuning (with trips back to the start, and a live stream for `tools/live_plot.py`), the search and scoring it uses, and the same procedure in the simulator |
 | `ros/odom_check.py` | the spin and line test of the odometry against the LiDAR (section 4, LiDAR 2); written by the symbolic team |
 | `ros/pid_scan_truth.py`, `common/scan_compare.py` | scan before and after a PID run: real move against what the PID believed (section 4, LiDAR 3); `mode:=calib` measures the LiDAR's mounting angle (LiDAR 5) |
