@@ -1,4 +1,4 @@
-"""Reproductions of six papers that tune controllers by trials. Function names follow the paper; the numbers in comments are
+"""Reproductions of six papers that tune gains by trials. Function names follow the paper; the numbers in comments are
 the paper's equations and algorithm lines. What was changed to fit this robot is said in every docstring ("Adapted").
 
 A trial is one entry of the table in landscape.py. J = log cost (to minimise), g = 6 cm - largest error (safe when >= 0).
@@ -165,7 +165,7 @@ def adaptive(seed, method, schedule=(0.15, 0.25, 0.15), phase=60, tol=0.03):
             if target is None:
                 target = goose_pso(rng, q, banned)
             best = min(own, key=lambda d: d[2] if d[3] >= 0 else np.inf)
-            if best[2] - q.lf[target] <= tol:                        # line 14: keep the best controller, nothing left to learn
+            if best[2] - q.lf[target] <= tol:                        # line 14: keep the best gains, nothing left to learn
                 n += 1; run_trial(best[0], v, ph, "keep"); target = None
             elif q.S[target]:                                        # line 8
                 n += 1; run_trial(target, v, ph, "trial"); target = None
@@ -453,7 +453,7 @@ def tvsafeopt(seed, method, steps=60, beta=2.0, lt=15.0):
         i = int(c[w.argmax()])
         I.append(i); ts.append(t); yJ.append(J[t, i] + rng.normal(0, SN_J)); yg.append(g[t, i] + rng.normal(0, SN_G))
         S_old = S
-        rec = int(s[hi[0][s].argmin()])                              # eq. 11: the recommended controller
+        rec = int(s[hi[0][s].argmin()])                              # eq. 11: the recommended gains
         best = np.where(true, J[t], np.inf).min()
         rows.append({**row, "stopped": False, "violation": bool(g[t, i] < 0), "regret": float(np.exp(J[t, i]) - np.exp(best)),
                      "rec_cost": float(np.exp(J[t, rec])), "rec_unsafe": bool(g[t, rec] < 0), "best_cost": float(np.exp(best))})

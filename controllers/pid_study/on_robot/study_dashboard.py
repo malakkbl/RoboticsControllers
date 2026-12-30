@@ -1,4 +1,4 @@
-"""The PID dashboard with a choice of controller and speed. It wraps dashboard/server.py, which stays as it is:
+"""The PID dashboard with a choice of PID version and speed. It wraps dashboard/server.py, which stays as it is:
 the connection, the robot's software, the live picture, STOP and "stop when the page is closed" are the same code.
 Start it as described in ROBOT_TESTS.md. With "Current gains" at 0.15 m/s it drives like the normal dashboard.
 """
@@ -17,14 +17,14 @@ from pydantic import BaseModel
 
 import robot as robot_module
 import server
-from choices import CONTROLLERS, SPEEDS, describe, make_tracker, planned_time
+from choices import VARIANTS, SPEEDS, describe, make_tracker, planned_time
 from common.runner import run
 from common.sim_eval import with_plant
 from robot import REMOTE, RobotError
 
 app, paths, robot = server.app, server.paths, server.robot
 NODE, STUDY_NODE = "exec python3 -u ros/pid_node.py ", "exec python3 -u controllers/pid_study/on_robot/study_pid_node.py "
-choice = {"controller": "current", "speed": 0.15}
+choice = {"variant": "current", "speed": 0.15}
 running = {"label": "path"}
 paths.V_REF = choice["speed"]
 
@@ -46,23 +46,23 @@ def config():
 
 
 def info():
-    return {**choice, "controllers": CONTROLLERS, "speeds": SPEEDS, "details": describe(config(), choice["controller"])}
+    return {**choice, "variants": VARIANTS, "speeds": SPEEDS, "details": describe(config(), choice["variant"])}
 
 
 class Choice(BaseModel):
-    controller: str
+    variant: str
     speed: float
 
 
 def set_choice(body: Choice):
-    if body.controller not in CONTROLLERS or body.speed not in SPEEDS:
-        raise ValueError("unknown controller or speed")
+    if body.variant not in VARIANTS or body.speed not in SPEEDS:
+        raise ValueError("unknown PID version or speed")
     with server.state_lock:                             # the same lock as the start of a run
         if server.state["run"] != "idle":
             raise RobotError("A run is going on. Press STOP first.")
-        choice.update(controller=body.controller, speed=body.speed)
+        choice.update(variant=body.variant, speed=body.speed)
         paths.V_REF = body.speed                        # the speed dashboard/server.py passes to the node
-    server.log(f"Next run: {CONTROLLERS[body.controller]}, top speed {body.speed:g} m/s.")
+    server.log(f"Next run: {VARIANTS[body.variant]}, top speed {body.speed:g} m/s.")
     return info()
 
 
@@ -74,7 +74,7 @@ def stream(script, pty=False):
     if "pid_node.py" in script:
         if script.count(NODE) != 1 or f"-p v_ref:={choice['speed']} " not in script:      # dashboard/server.py has changed
             raise RobotError("The study add-on no longer fits dashboard/server.py: the run was not started.")
-        script = script.replace(NODE, STUDY_NODE) + f" -p controller:={choice['controller']} -p path_label:={running['label']}"
+        script = script.replace(NODE, STUDY_NODE) + f" -p variant:={choice['variant']} -p path_label:={running['label']}"
     return _stream(script, pty)
 
 
@@ -86,14 +86,14 @@ def resolve(spec):
 
 def drive(path):
     running["label"] = getattr(path, "label", "path")
-    server.log(f"Controller: {CONTROLLERS[choice['controller']]}, top speed {choice['speed']:g} m/s.")
+    server.log(f"PID version: {VARIANTS[choice['variant']]}, top speed {choice['speed']:g} m/s.")
     _drive(path)
 
 
 def simulate(path):
-    """Preview with the chosen controller: the calibrated simulated robot, from the start of the path."""
+    """Preview with the chosen PID version: the calibrated simulated robot, from the start of the path."""
     cfg = with_plant(config(), noise_scale=0, cmd_delay_steps=10, alpha_max=6.0)
-    tracker = make_tracker(cfg, choice["controller"])
+    tracker = make_tracker(cfg, choice["variant"])
     tracker.reset(path, 1.0 / cfg["robot"]["control_rate_hz"])
     cfg["sim"]["max_time"] = min(300.0, 1.6 * planned_time(tracker, path, choice["speed"]) + 20.0)
     log = run(tracker, path, cfg, start_pose=[0.0, 0.0, 0.0])

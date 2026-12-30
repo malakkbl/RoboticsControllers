@@ -1,4 +1,4 @@
-"""The controllers and speeds that can be tried on the robot. Shared by the node, the dashboard add-on and compare_runs.py.
+"""The PID versions and speeds that can be tried on the robot. Shared by the node, the dashboard add-on and compare_runs.py.
 Needs numpy and pyyaml only (it runs on the Pi)."""
 import pathlib
 import sys
@@ -11,7 +11,7 @@ from controllers.pid import PIDPathTracker
 from controllers.pid_study.trackers import KP, T_LOOK, TAU, FeedforwardTracker, ScheduledCarrotTracker
 
 # In the order in which to try them. Feedforward WITHOUT slowing is left out on purpose: it was worse in simulation.
-CONTROLLERS = {"current": "Current gains (config.yaml)", "rule": "Simple rule", "rule_slow": "Simple rule + slowing in turns",
+VARIANTS = {"current": "Current gains (config.yaml)", "rule": "Simple rule", "rule_slow": "Simple rule + slowing in turns",
                "ff_slow": "Feedforward + slowing in turns"}
 SPEEDS = (0.10, 0.15, 0.20, 0.25)
 
@@ -31,7 +31,7 @@ def make_tracker(cfg, name, tau=TAU):
         tracker = FeedforwardTracker(cfg, tau=tau)
         tracker.pid_h = tracker.pid_x = _Nothing()      # ros/pid_node.py resets these two after a pose dropout
         return tracker
-    raise ValueError(f"unknown controller {name!r}; choose from {', '.join(CONTROLLERS)}")
+    raise ValueError(f"unknown PID version {name!r}; choose from {', '.join(VARIANTS)}")
 
 
 def describe(cfg, name):
@@ -44,7 +44,7 @@ def describe(cfg, name):
 
 
 def planned_time(tracker, path, v):
-    """Seconds the path should take: from the speed profile if the controller has one."""
+    """Seconds the path should take: from the speed profile if the PID version has one."""
     prof = getattr(tracker, "prof", None)
     if prof is None:
         return path.length / v

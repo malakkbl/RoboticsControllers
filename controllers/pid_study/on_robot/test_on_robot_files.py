@@ -82,12 +82,12 @@ def fake_ros():
         ReliabilityPolicy=any_(BEST_EFFORT=0, RELIABLE=0))
 
 
-def drive(folder, controller, v, path, dropout=None):
+def drive(folder, variant, v, path, dropout=None):
     """One run of the node against the simulator. dropout = (from, to) in s: no pose arrives in between."""
     from study_pid_node import StudyPIDNode
     PARAMS.clear(); SENT.clear(); LOGS.clear(); Clock.ns = 10 ** 9
     PARAMS.update(pose_topic="/odometry/filtered", pose_type="Odometry", path_file=str(HERE / "paths" / path), path_frame="robot_start", v_ref=v,
-                  controller=controller, path_label=path[:-4], log_file=str(folder / f"dash_{controller}.csv"), live_file=str(folder / "live.csv"))
+                  variant=variant, path_label=path[:-4], log_file=str(folder / f"dash_{variant}.csv"), live_file=str(folder / "live.csv"))
     cfg = load_config()
     cfg["robot"]["cmd_delay_steps"] = 10
     sim, node, dt = DiffDriveSim(cfg, [0.3, -0.2, 0.0]), StudyPIDNode(), 1 / 30
@@ -113,20 +113,20 @@ def drive(folder, controller, v, path, dropout=None):
         Clock.ns += int(1e9 * dt); k += 1
     node.stop(); last = SENT[-1][1]
     node.save_log()
-    meta = json.loads((folder / f"dash_{controller}_meta.json").read_text())
+    meta = json.loads((folder / f"dash_{variant}_meta.json").read_text())
     return node, meta, (last.linear.x, last.angular.z), stale_cmds
 
 
 def test_node():
-    from choices import CONTROLLERS
+    from choices import VARIANTS
     print("node, with the simulator instead of the robot")
     with tempfile.TemporaryDirectory() as d:
         d = pathlib.Path(d)
         for path in ("small_circle.csv", "small_square.csv", "small_figure8.csv", "course_one_box.csv", "course_slalom.csv"):
-            for c in CONTROLLERS:
+            for c in VARIANTS:
                 node, meta, last, _ = drive(d, c, 0.25 if c != "current" else 0.15, path)
                 check(meta["reached"] and meta["max_cm"] < 12 and last == (0.0, 0.0), f"{path[:-4]:16s} {c:10s} finishes and stops ({meta['time_s']:.0f} s, rms {meta['rms_cm']} cm)", (meta, last))
-        for c in CONTROLLERS:
+        for c in VARIANTS:
             node, meta, last, stale = drive(d, c, 0.15, "small_square.csv", dropout=(5.0, 6.5))
             check(meta["reached"] and stale == 0, f"pose lost for 1.5 s, {c}: zero speed, then it resumes", (meta, stale))
         ref = (d / "dash_current_path.csv").exists() and (d / "live.csv").read_text().startswith("RUN,")
@@ -151,7 +151,7 @@ def test_dashboard():
     r.status = lambda: {"desktop": True, "hardware": True, "pid": False}
     r.read_pose = lambda timeout=12: (0.0, 0.0, 0.0)
     r.put_text, r.halt = (lambda *_: None), (lambda: None)
-    r.run = lambda script, **k: (0, '{"path": "x", "controller": "rule"}\nnot json\n' if "_meta.json" in script else "")
+    r.run = lambda script, **k: (0, '{"path": "x", "variant": "rule"}\nnot json\n' if "_meta.json" in script else "")
     sd._stream = lambda script, pty=False: started.append(script) or Channel()
     type(r).connected = property(lambda self: True)
     web = TestClient(sd.app, base_url="http://localhost:8080")
@@ -174,25 +174,25 @@ def test_dashboard():
     html = web.get("/").text
     check("study.js" in html and "app.js" in html, "the page is the normal one plus study.js")
     check(web.get("/app.js").status_code == 200 and web.get("/study.js").status_code == 200, "static files are served")
-    check(web.post("/api/study", json={"controller": "rule", "speed": 0.2}).status_code == 403, "a POST without the dashboard header is refused")
-    check(web.post("/api/study", json={"controller": "ff", "speed": 0.2}, headers=H).status_code == 400, "an unknown controller is refused")
-    check(web.post("/api/study", json={"controller": "rule", "speed": 0.5}, headers=H).status_code == 400, "a speed that is not in the list is refused")
+    check(web.post("/api/study", json={"variant": "rule", "speed": 0.2}).status_code == 403, "a POST without the dashboard header is refused")
+    check(web.post("/api/study", json={"variant": "ff", "speed": 0.2}, headers=H).status_code == 400, "an unknown PID version is refused")
+    check(web.post("/api/study", json={"variant": "rule", "speed": 0.5}, headers=H).status_code == 400, "a speed that is not in the list is refused")
     square = {"type": "points", "points": [[0, 0], [0.8, 0], [0.8, 0.8], [0, 0.8], [0, 0]], "name": "small; square"}
-    for c in sd.CONTROLLERS:
+    for c in sd.VARIANTS:
         for v in sd.SPEEDS:
-            check(web.post("/api/study", json={"controller": c, "speed": v}, headers=H).status_code == 200, f"choose {c} {v}")
+            check(web.post("/api/study", json={"variant": c, "speed": v}, headers=H).status_code == 200, f"choose {c} {v}")
             p = web.post("/api/preview", json=square, headers=H).json()
             started.clear()
             ok = web.post("/api/run", json=square, headers=H).status_code == 200
             wait()
             cmd = [s for s in started if "pid_node.py" in s]
             check(p["reached"] and ok and len(cmd) == 1 and "on_robot/study_pid_node.py" in cmd[0] and "ros/pid_node.py" not in cmd[0]
-                  and f"-p v_ref:={v} " in cmd[0] and f"-p controller:={c} " in cmd[0] and "-p path_label:=small__square" in cmd[0]
+                  and f"-p v_ref:={v} " in cmd[0] and f"-p variant:={c} " in cmd[0] and "-p path_label:=small__square" in cmd[0]
                   and "--params-file ros/cc_robot_params.yaml" in cmd[0], f"  preview ({p['rmse_cm']} cm, {p['duration']} s) and run command", cmd)
     sd.server.state["run"] = "running"
-    check(web.post("/api/study", json={"controller": "current", "speed": 0.15}, headers=H).status_code == 400, "no change of controller during a run")
+    check(web.post("/api/study", json={"variant": "current", "speed": 0.15}, headers=H).status_code == 400, "no change of PID version during a run")
     sd.server.state["run"] = "idle"
-    check(web.get("/api/study/results").json()["rows"] == [{"path": "x", "controller": "rule"}], "results are read, broken lines skipped")
+    check(web.get("/api/study/results").json()["rows"] == [{"path": "x", "variant": "rule"}], "results are read, broken lines skipped")
     try:
         sd.robot.stream("exec python3 ros/pid_node.py --something-new")
         check(False, "a changed start command is refused")

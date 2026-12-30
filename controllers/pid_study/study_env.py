@@ -2,7 +2,7 @@
 
 Two protocols, NEVER mixed in one table:
   chained : what common.sim_eval.evaluate does (each shape starts where the previous one ended). Used for TUNING.
-  aligned : every path starts on the path, aligned with it, with a longer time limit. Used to COMPARE controllers.
+  aligned : every path starts on the path, aligned with it, with a longer time limit. Used to COMPARE PID versions.
 """
 import os
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
@@ -76,7 +76,7 @@ def eval_chained(kp, L, v, delay=DELAY, ki=0.0, kd=0.0):
 
 
 # ---- protocol 2: aligned (comparison) --------------------------------------------------------------
-def make_controller(cfg, spec, v):
+def make_pid(cfg, spec, v):
     """spec = {"kind": "pid", "gains": {"0.1": [kp, L], ...}} or {"kind": "carrot" | "ff", "slowing": bool, ...}."""
     from controllers.pid_study.trackers import FeedforwardTracker, ScheduledCarrotTracker
     if spec["kind"] == "pid":
@@ -92,7 +92,7 @@ def eval_aligned(spec, v, path_set, path_name, plant="nominal", seed=0, keep_log
     cfg["noise"]["seed"] = 1000 + seed
     cfg["sim"]["max_time"] = 6.0 * path.length / v + 20.0
     d = path.xy[1] - path.xy[0]
-    log = run(make_controller(cfg, spec, v), path, cfg,
+    log = run(make_pid(cfg, spec, v), path, cfg,
               start_pose=[*path.xy[0], float(np.arctan2(d[1], d[0]))])
     t = cfg["tuning"]
     m = trial_metrics(log["t"], log["cte"], log["w_cmd"], t["skip_s"])

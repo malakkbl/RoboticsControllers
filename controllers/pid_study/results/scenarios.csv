@@ -1,4 +1,4 @@
-controller,path,kind,v,condition,seed,lost,rms_cm,max_cm,clearance_cm,collision,time_s,mean_speed,at_limit_%,effort
+variant,path,kind,v,condition,seed,lost,rms_cm,max_cm,clearance_cm,collision,time_s,mean_speed,at_limit_%,effort
 1. Current gains,line 3 m,free,0.05,nominal,0,False,4.38303e-17,1.73472e-16,,False,66.0667,0.0454087,0,0
 1. Current gains,line 3 m,free,0.075,nominal,0,False,4.4185e-17,1.73472e-16,,False,44,0.0681818,0,0
 1. Current gains,line 3 m,free,0.1,nominal,0,False,3.62903e-17,1.73472e-16,,False,32.9667,0.091001,0,0

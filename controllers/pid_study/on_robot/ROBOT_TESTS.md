@@ -1,7 +1,7 @@
-# Testing the new controllers on the robot
+# Testing the new PID versions on the robot
 
-What to run, in which order, and when to stop. Everything goes through the dashboard, with two extra menus: **controller** and **speed**.
-None of the new controllers has been driven on the robot yet. The numbers below are predictions of the simulator.
+What to run, in which order, and when to stop. Everything goes through the dashboard, with two extra menus: **PID version** and **speed**.
+None of the new PID versions has been driven on the robot yet. The numbers below are predictions of the simulator.
 
 | Name | What it does | Compared with now |
 | --- | --- | --- |
@@ -20,13 +20,13 @@ dc up -d --build        # open http://localhost:8080, address: fakepi, user: x, 
 dc down -v              # when finished
 ```
 
-Choose a path, a controller and a speed, then Preview, Run and STOP. Go on to the robot only if STOP works here.
+Choose a path, a PID version and a speed, then Preview, Run and STOP. Go on to the robot only if STOP works here.
 
 **On the robot**
 
 1. Battery charged, at least 2 m x 2 m of free floor, nobody walking through it.
 2. **One hand on the motor power switch during every run.** STOP goes over the Wi-Fi: without connection it does nothing.
-3. Keep the heading correction in `ros/cc_robot_params.yaml` as it is. In the simulator an uncorrected heading hides every difference between controllers.
+3. Keep the heading correction in `ros/cc_robot_params.yaml` as it is. In the simulator an uncorrected heading hides every difference between PID versions.
 
 ## Start
 
@@ -36,8 +36,8 @@ docker compose -f dashboard/docker-compose.yml -f controllers/pid_study/on_robot
 
 1. Open <http://localhost:8080> and **connect** as usual. This copies the code to the Pi.
 2. **PID**, then **Start robot**. Wait for both lights, then switch the motor power on.
-3. Choose the controller and the speed in the new menus, then a path. **Upload** the test paths from `controllers/pid_study/on_robot/paths/`.
-4. **Preview**: the simulator drives the chosen controller at the chosen speed.
+3. Choose the PID version and the speed in the new menus, then a path. **Upload** the test paths from `controllers/pid_study/on_robot/paths/`.
+4. **Preview**: the simulator drives the chosen PID version at the chosen speed.
 5. **Reset odometry**, put the robot on its start mark, then **Run on the robot**.
 6. **Results so far** lists the finished runs.
 
@@ -66,7 +66,7 @@ With lifted wheels the robot believes it drives, so the run looks normal on the 
 
 Run every line **three times** from the same mark, resetting the odometry each time. Go one line down only if the line before was good.
 
-| Order | Controller | Speed | Predicted RMS / largest error | Predicted time | Stop the test if the largest error exceeds |
+| Order | PID version | Speed | Predicted RMS / largest error | Predicted time | Stop the test if the largest error exceeds |
 | --- | --- | --- | --- | --- | --- |
 | 1 | `current` | 0.15 | 0.2 / 0.6 cm | 26 s | 5 cm |
 | 2 | `rule` | 0.15 | 0.3 / 0.6 cm | 26 s | 5 cm |
@@ -128,7 +128,7 @@ In a terminal on the Pi, with the robot's software running as in `Hardware.md`, 
 cd ~/malak_pid
 python3 controllers/pid_study/on_robot/study_pid_node.py --ros-args --params-file ros/cc_robot_params.yaml \
     -p path_file:=controllers/pid_study/on_robot/paths/small_square.csv -p path_frame:=robot_start \
-    -p controller:=rule -p v_ref:=0.15 -p log_file:=outputs/dash_square_rule.csv
+    -p variant:=rule -p v_ref:=0.15 -p log_file:=outputs/dash_square_rule.csv
 ```
 
 `Ctrl+C` stops it. Add `-p dry_run:=true` to compute everything without moving.
@@ -137,11 +137,11 @@ python3 controllers/pid_study/on_robot/study_pid_node.py --ros-args --params-fil
 
 | Symptom | What to do |
 | --- | --- |
-| No controller menu on the page | the normal dashboard is running: `docker compose -f dashboard/docker-compose.yml down`, then the start command above |
+| No PID version menu on the page | the normal dashboard is running: `docker compose -f dashboard/docker-compose.yml down`, then the start command above |
 | "The study add-on no longer fits dashboard/server.py" | the dashboard's code has changed; the run is refused on purpose. `NODE` in `study_dashboard.py` must match its start command |
-| The robot stops in a corner with a slowing controller | the wheels do not turn that slowly: use `rule` |
+| The robot stops in a corner with a slowing PID version | the wheels do not turn that slowly: use `rule` |
 | The robot stops before the end | the pose was lost, or the time limit was reached (1.6 x the planned time + 20 s): read the log on the page |
-| Every controller misses the start mark at the end by the same amount | an odometry problem, not a gain problem: `Hardware.md`, section 4 |
+| Every PID version misses the start mark at the end by the same amount | an odometry problem, not a gain problem: `Hardware.md`, section 4 |
 | Connecting takes very long | the **normal** dashboard copies all of `controllers/`, including the 60 MB of papers in `pid_study/docs/`. Move that folder out of `controllers/`, or use the start command above, which skips it |
 
 ## What has been checked, and what has not

@@ -1,6 +1,6 @@
 """Reproduction of the stability theorems collected in "Toward switching/interpolating LPV control: A review" (Atoui et al., Annual Reviews in Control 2022):
 Theorem 1 (one constant Lyapunov matrix), Theorem 2 (a matrix P(rho) that depends on the scheduling parameter, whose rate is bounded) and Theorem 4
-(switching between controllers with an average dwell time). Scheduling parameter rho = the speed v.
+(switching between gain sets with an average dwell time). Scheduling parameter rho = the speed v.
 Adapted: discrete time, with the 10 steps of delay in the state. Here the state is the lateral error e itself (in units of 0.15 m) and not e / v: then the
 speed enters the matrix linearly, and a changing speed adds no other term. The question for this robot: over which speed range is a gain set, or a table of gains, proved stable while the speed CHANGES?"""
 import warnings

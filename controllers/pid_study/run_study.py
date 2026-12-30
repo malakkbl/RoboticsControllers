@@ -293,8 +293,8 @@ def scenario_overview():
     """The 20 new paths at speeds the robot can do, without disturbance. Clearance and collisions: the 6 obstacle courses."""
     d = scenarios()
     d = d[(d.condition == "nominal") & (d.v <= scen.V_LIMIT)]
-    g, o = d.groupby("controller"), d[d.kind == "obstacles"].groupby("controller")
-    top = d[d.v == scen.V_LIMIT].groupby("controller")
+    g, o = d.groupby("variant"), d[d.kind == "obstacles"].groupby("variant")
+    top = d[d.v == scen.V_LIMIT].groupby("variant")
     return pd.DataFrame({"RMS [cm]": g.rms_cm.mean(), "RMS at 0.25 m/s [cm]": top.rms_cm.mean(), "worst error [cm]": g.max_cm.max(),
                          "smallest gap to an obstacle [cm]": o.clearance_cm.min(), "collisions": o.collision.sum(), "course runs": o.collision.size(),
                          "time per path at 0.25 m/s [s]": top.time_s.mean(), "lost": g.lost.sum()})

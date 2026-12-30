@@ -5,16 +5,16 @@ calibrated robot (10 steps of delay, fitted to real tests); none was measured on
 
 - `pid_methods.ipynb`: comparison of the tuning methods. Start here.
 - `paper_reproductions.ipynb`: eight published PID tuning methods applied to this robot.
-- `on_robot/ROBOT_TESTS.md`: testing the controllers on the real robot with the dashboard.
+- `on_robot/ROBOT_TESTS.md`: testing the PID versions on the real robot with the dashboard.
 
 ## Main findings
 
-All controllers below were tested in simulation on the same combinations of speed and path, none of which the searches used. Cost = RMS error in
+All PID versions below were tested in simulation on the same combinations of speed and path, none of which the searches used. Cost = RMS error in
 cm + 0.5 x steering effort (lower is better).
 
 **Prior work: settings chosen before this study.** No search was run for them here; they were only tested.
 
-| Controller | Where the settings come from | Cost |
+| PID version | Where the settings come from | Cost |
 | --- | --- | --- |
 | Current gains (kp 2.12, L 0.15 m) | tuned on the real robot at 0.15 m/s in 27 trials (`outputs/tuning_20261212_045521.yaml`) | 1.06 |
 | **Simple rule** (kp 1.73, L = 1 s x v) | set beforehand, tested in simulation only | 0.65 |
@@ -37,7 +37,7 @@ one speed. It is unsafe if the robot strays more than 6 cm from the path at any 
 - **Above that, the turn-rate limit is the bottleneck.** Slowing in turns removes it but takes more time. Feedforward only helps with slowing.
 - **The error of the simple rule has a proved bound** (4.7 cm at 0.15 m/s on a straight path) for delays from 8 to 12 steps, except on
   paths whose curvature jumps, such as rounded corners. The search methods only show that their gains worked in the runs that were tried.
-- **An uncorrected odometry error outweighs any choice of gains:** half of the obstacle runs then collide with every controller.
+- **An uncorrected odometry error outweighs any choice of gains:** half of the obstacle runs then collide with every PID version.
 - **To tune on the real floor,** start from simulated gains and allow about 10 small corrections per speed.
 - **Main uncertainty:** recorded runs suggest a delay of 13 to 16 steps. The current gains tolerate only 11 at 0.25 m/s.
 

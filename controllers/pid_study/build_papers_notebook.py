@@ -182,7 +182,7 @@ M(r"""
 **Idea.** Gains that are stable at every fixed speed can be unstable while the speed changes. A Lyapunov function $V=x^\top P x$ that always decreases excludes this:
 
 - **Theorem 1:** one $P$ for all speeds; any speed change is allowed.
-- **Theorem 2:** $P(v)$ depends on the speed; needs a bound on its changes (20 % per second, as in the slowing controllers).
+- **Theorem 2:** $P(v)$ depends on the speed; needs a bound on its changes (20 % per second, as in the slowing PID versions).
 - **Theorem 4:** switching between fixed gain sets is stable if the switches are rare enough (average dwell time).
 
 **Here.** In discrete time, with 10 or 12 steps of delay in the state. A solver finds $P$, numpy checks every condition again.

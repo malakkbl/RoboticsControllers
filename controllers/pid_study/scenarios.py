@@ -1,4 +1,4 @@
-"""Many paths, obstacle courses and speeds, for the four controllers.
+"""Many paths, obstacle courses and speeds, for the four PID versions.
 
 The trackers do not sense obstacles. An obstacle course is a path planned AROUND obstacles; what is tested is how much of the
 planned clearance survives the tracking error. The robot is a disc of radius ROBOT_R, the
@@ -11,7 +11,7 @@ from controllers.symbolic.world import GridWorld
 ROBOT_R = 0.10
 SPEEDS = (0.05, 0.075, 0.10, 0.125, 0.15, 0.175, 0.20, 0.225, 0.25, 0.30, 0.35)       # above 0.25: beyond the robot's limit
 V_LIMIT = 0.25
-CONTROLLERS = {"1. Current gains": None, "2. Simple rule": {"kind": "carrot", "slowing": False},
+VARIANTS = {"1. Current gains": None, "2. Simple rule": {"kind": "carrot", "slowing": False},
                "3. Rule + slowing": {"kind": "carrot", "slowing": True}, "4. Feedforward + slowing": {"kind": "ff", "slowing": True}}
 CONDITIONS = {"nominal": ({}, 1.0), "noise, delay 12": (dict(noise_scale=1.0, cmd_delay_steps=12), 1.0),
               "noise, odometry x1.047 corrected": (dict(noise_scale=1.0, odo_turn_gain=1.047), 0.955),
@@ -89,7 +89,7 @@ def distance_to_line(xy, path):
     return np.concatenate(out)
 
 
-def drive(controller, name, v, condition="nominal", seed=0):
+def drive(variant, name, v, condition="nominal", seed=0):
     """One run from the start of the path, aligned with it. Returns (row, log, path, obstacles)."""
     path, obs = courses()[name] if name in COURSE_NAMES else (free_paths()[name], [])
     plant, scale = CONDITIONS[condition]
@@ -97,13 +97,13 @@ def drive(controller, name, v, condition="nominal", seed=0):
     cfg["robot"]["v_max"] = max(cfg["robot"]["v_max"], v)          # only matters for the what-if speeds above 0.25 m/s
     cfg["noise"]["seed"] = 5000 + seed
     cfg["sim"]["max_time"] = 8.0 * path.length / v + 30.0
-    spec = CONTROLLERS[controller] or {"kind": "pid", "gains": {f"{v:g}": list(CURRENT)}}
+    spec = VARIANTS[variant] or {"kind": "pid", "gains": {f"{v:g}": list(CURRENT)}}
     d = path.xy[1] - path.xy[0]
-    log = run(make_controller(cfg, spec, v), path, cfg, start_pose=[*path.xy[0], float(np.arctan2(d[1], d[0]))], heading_scale=scale)
+    log = run(make_pid(cfg, spec, v), path, cfg, start_pose=[*path.xy[0], float(np.arctan2(d[1], d[0]))], heading_scale=scale)
     xy = np.column_stack([log["x"], log["y"]])
     e = 100 * distance_to_line(xy, path)
     clear = 100 * float(clearance(xy, obs).min()) if obs else np.nan
-    row = {"controller": controller, "path": name, "kind": "obstacles" if obs else "free", "v": v, "condition": condition, "seed": seed,
+    row = {"variant": variant, "path": name, "kind": "obstacles" if obs else "free", "v": v, "condition": condition, "seed": seed,
            "lost": bool(not log["reached"] or e.max() > 40), "rms_cm": float(np.sqrt(np.mean(e ** 2))), "max_cm": float(e.max()),
            "clearance_cm": clear, "collision": bool(obs and clear < 0), "time_s": float(log["t"][-1]), "mean_speed": path.length / float(log["t"][-1]),
            "at_limit_%": 100 * float(np.mean(np.abs(log["w_cmd"]) > 0.999)), "effort": float(np.abs(np.diff(log["w_cmd"])).sum() / log["t"][-1])}
@@ -131,9 +131,9 @@ def path_table():
 def sweep(quick=False):
     speeds = (0.10, 0.175, 0.25) if quick else SPEEDS
     names = [*free_paths(), *COURSE_NAMES]
-    tasks = [(c, n, v, "nominal", 0) for c in CONTROLLERS for n in names for v in speeds]
+    tasks = [(c, n, v, "nominal", 0) for c in VARIANTS for n in names for v in speeds]
     for cond in CONDITIONS:
         if cond != "nominal":
-            tasks += [(c, n, v, cond, s) for c in CONTROLLERS for n in names for v in ((0.25,) if quick else (0.10, 0.15, 0.20, 0.25))
+            tasks += [(c, n, v, cond, s) for c in VARIANTS for n in names for v in ((0.25,) if quick else (0.10, 0.15, 0.20, 0.25))
                       for s in range(1 if quick else 3)]
     return pd.DataFrame(pmap(_task, tasks, 6))

@@ -34,7 +34,7 @@ pd.set_option('display.width', 200, 'display.max_columns', 30, 'display.precisio
 """)
 
 M(r"""
-## 1. Robot, controller and score
+## 1. Robot, PID and score
 
 `PIDPathTracker` aims at a point $L$ metres ahead on the path and turns towards it. With $k_i = k_d = 0$, two numbers remain to choose: $k_p$ and $L$. For small errors:
 
@@ -53,7 +53,7 @@ $$\dot e = v\,\psi,\qquad \dot\psi = \omega(t-\tau),\qquad \omega = -k_p\left(\p
 
 **Cost:** RMS error in cm + 0.5 x steering effort (variation of the turn-rate command per second). The effort is included because gains that track well but make the robot shake are not usable. The first 3 s do not count. A failed run costs 200.
 
-**Two protocols, never mixed in one table.** *Chained:* each shape starts where the last one ended, as the robot's own tuner does; used for tuning (sections 2, 3, 6, 7). *Aligned:* each run starts on the path; used to compare controllers (sections 4, 8).
+**Two protocols, never mixed in one table.** *Chained:* each shape starts where the last one ended, as the robot's own tuner does; used for tuning (sections 2, 3, 6, 7). *Aligned:* each run starts on the path; used to compare PID versions (sections 4, 8).
 """)
 C("""
 ref = rs.reference()
@@ -124,7 +124,7 @@ The path is known, so the turn rate it needs can be sent ahead of time, and the 
 
 $$\omega = v\,\kappa(s + v\tau) - k_p\left(\psi + \arctan\frac{e}{T v}\right),\qquad v \le \frac{0.5}{|\kappa|}$$
 
-The value 0.5 rad/s keeps half of the turn rate for corrections. The speed changes by at most 20 % per second, so that the loop stays close to the constant-speed case. This changes the controller, not only its gains. All runs have a top speed of 0.25 m/s.
+The value 0.5 rad/s keeps half of the turn rate for corrections. The speed changes by at most 20 % per second, so that the loop stays close to the constant-speed case. This changes how the PID steers, not only its gains. All runs have a top speed of 0.25 m/s.
 """)
 C("""
 t = rs.m4_table(); t = t[~t.method.str.contains('snapped')]
@@ -217,16 +217,16 @@ C("fig.final_robust(); plt.show()")
 M(r"""
 **Findings**
 - The ranking carries over from tuning to held-out conditions. Fixed gains fail at higher speeds. (Held-out costs are lower because those paths are gentler: compare within a column.)
-- With 12 steps of delay the current gains go from 0.88 to 1.18, the simple rule from 0.56 to 0.66; the controllers that slow down barely change.
-- **An odometry error dominates everything:** cost about 7 for every method, since the controller follows a wrong pose perfectly well. The heading correction in `common/odom_correction.py` is what fixes it.
+- With 12 steps of delay the current gains go from 0.88 to 1.18, the simple rule from 0.56 to 0.66; the PID versions that slow down barely change.
+- **An odometry error dominates everything:** cost about 7 for every method, since the PID follows a wrong pose perfectly well. The heading correction in `common/odom_correction.py` is what fixes it.
 """)
 
 M(r"""
 ## 9. More paths, obstacles and speeds
 
-Four controllers, from the current one to the most complete, on 14 paths and 6 obstacle courses that were not used for any choice. Speeds go from 0.05 to 0.35 m/s; the robot's limit is 0.25.
+Four PID versions, from the current one to the most complete, on 14 paths and 6 obstacle courses that were not used for any choice. Speeds go from 0.05 to 0.35 m/s; the robot's limit is 0.25.
 
-**The controllers do not see obstacles.** They follow a path planned around them. The test is how much of the planned gap is left. The robot is a disc of radius 0.10 m. Errors are measured to the path line and include the start, so they are not comparable with section 8.
+**The PID versions do not see obstacles.** They follow a path planned around them. The test is how much of the planned gap is left. The robot is a disc of radius 0.10 m. Errors are measured to the path line and include the start, so they are not comparable with section 8.
 """)
 C("display(rs.scenario_overview().round(2))")
 C("fig.error_vs_speed(); plt.show()")
@@ -242,12 +242,12 @@ C("fig.clearance_vs_speed(); plt.show()")
 C("""
 d = rs.scenarios(); o = d[(d.kind == 'obstacles') & d.v.isin((0.10, 0.15, 0.20, 0.25))]
 print('collisions / runs, 6 courses, 0.10 to 0.25 m/s')
-display(o.groupby(['condition', 'controller']).collision.agg(['sum', 'count']).apply(lambda r: f"{r['sum']} / {r['count']}", axis=1).unstack().loc[list(scen.CONDITIONS)])
+display(o.groupby(['condition', 'variant']).collision.agg(['sum', 'count']).apply(lambda r: f"{r['sum']} / {r['count']}", axis=1).unstack().loc[list(scen.CONDITIONS)])
 """)
 M("""
 **Findings**
 - Without disturbance, only the current gains touch an obstacle, once, at 0.25 m/s. Their gap shrinks quickly above 0.20 m/s.
-- Noise and a longer delay do not change the order. **An uncorrected odometry error does: half of the runs collide, whatever the controller.** Near obstacles, the pose matters more than the gains.
+- Noise and a longer delay do not change the order. **An uncorrected odometry error does: half of the runs collide, whatever the PID version.** Near obstacles, the pose matters more than the gains.
 """)
 
 M(r"""

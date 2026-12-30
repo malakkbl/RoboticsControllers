@@ -296,7 +296,7 @@ def final_robust():
     return fig
 
 
-CC = dict(zip(scen.CONTROLLERS, (ORANGE, GREEN, AQUA, BLUE)))
+CC = dict(zip(scen.VARIANTS, (ORANGE, GREEN, AQUA, BLUE)))
 
 
 def _beyond(ax, label=True):
@@ -308,7 +308,7 @@ def _beyond(ax, label=True):
 
 @styled
 def courses_map(v=0.25):
-    """The trajectories of the first and the last controller through every obstacle course."""
+    """The trajectories of the first and the last PID version through every obstacle course."""
     fig, axs = plt.subplots(2, 3, figsize=(13, 7.4))
     for ax, name in zip(axs.flat, scen.COURSE_NAMES):
         gaps = []
@@ -336,7 +336,7 @@ def error_vs_speed():
     for ax, k, t in ((axs[0], "rms_cm", "RMS error, mean over 20 paths"), (axs[1], "max_cm", "Largest error on any of the 20 paths"),
                      (axs[2], "mean_speed", "Speed really achieved")):
         for c, col in CC.items():
-            g = d[d.controller == c].groupby("v")[k]
+            g = d[d.variant == c].groupby("v")[k]
             ax.plot((y := g.max() if k == "max_cm" else g.mean()).index, y, "-o", ms=5, color=col, label=c[3:])
         _beyond(ax, ax is axs[2])
         ax.set(title=t, xlabel="requested top speed [m/s]", ylabel="[m/s]" if k == "mean_speed" else "[cm]", ylim=(0, None), xlim=(0.04, 0.36))
@@ -347,7 +347,7 @@ def error_vs_speed():
 @styled
 def path_heatmap(v=0.25):
     d = rs.scenarios(); d = d[(d.condition == "nominal") & (d.v == v)]
-    t = d.pivot(index="path", columns="controller", values="max_cm")
+    t = d.pivot(index="path", columns="variant", values="max_cm")
     need = scen.path_table()["turn_rate_at_0.25"].sort_values()
     t = t.loc[need.index]
     fig, ax = plt.subplots(figsize=(8.5, 7))
@@ -371,7 +371,7 @@ def clearance_vs_speed():
     fig, axs = plt.subplots(2, 3, figsize=(13, 6), sharex=True)
     for ax, n in zip(axs.flat, scen.COURSE_NAMES):
         for c, col in CC.items():
-            g = d[(d.path == n) & (d.controller == c)].sort_values("v")
+            g = d[(d.path == n) & (d.variant == c)].sort_values("v")
             ax.plot(g.v, g.clearance_cm, "-o", ms=5, color=col, label=c[3:])
         ax.axhline(plan[n], color=INK2, lw=1, ls="--")
         ax.set(title=n, xlim=(0.04, 0.36)); _beyond(ax, False)
@@ -391,7 +391,7 @@ def scenario_conditions():
     d = rs.scenarios(); d = d[d.v.isin((0.10, 0.15, 0.20, 0.25))]
     fig, axs = plt.subplots(1, 2, figsize=(12.5, 3.8))
     for ax, k, sub, t in ((axs[0], "rms_cm", d, "RMS error, 20 paths [cm]"), (axs[1], "collision", d[d.kind == "obstacles"], "Runs with a collision, 6 courses [%]")):
-        g = sub.groupby(["condition", "controller"])[k].mean().unstack() * (100 if k == "collision" else 1)
+        g = sub.groupby(["condition", "variant"])[k].mean().unstack() * (100 if k == "collision" else 1)
         g = g.loc[list(scen.CONDITIONS)]
         for i, (c, col) in enumerate(CC.items()):
             y = np.arange(len(g)) + (i - 1.5) * 0.2
